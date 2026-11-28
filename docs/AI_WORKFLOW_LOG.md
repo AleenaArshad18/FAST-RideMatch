@@ -267,3 +267,52 @@ No claim is made that real authenticated passenger or driver flows are operation
 Cycle 3 is the next project cycle. Its stories, prompts, implementation decisions, human reviews and verification results will be documented when that work begins.
 
 No Cycle 3 implementation is claimed in this log.
+
+---
+
+## 5. Firebase Authentication and Final Integration Review — 2026-11-29
+
+### Recorded Request
+
+The user asked for independent completion of remaining authentication and final project work: investigate the Favorites 503 using the running backend and ADC; use an already signed-in browser session only if accessible; never reveal or retain credentials or tokens; run the full frontend and backend checks; investigate the reported Explore Problems entries; update both project documents; and review secrets and Git state. The received request ended after the word “create” in its final Git instructions, so no additional commit or push direction is inferred here.
+
+### Review and Decisions
+
+- Inspected the Firebase backend verifier, passenger identity mapping, passenger request and Favorites routes, driver identity dependencies, AuthContext, Firebase initialization, login/registration/verification screens, protected routes, bearer-token helper, and Favorites/Payments clients.
+- Confirmed the live local API responded on port 8000, with `/ride-listings` returning 200. The inspected backend worker environment had the expected Firebase project and student domain and no explicit credentials-file path; it therefore uses ADC.
+- A read-only ADC/Firebase Admin probe confirmed the quota project and Admin project matched `fast-ridematch`; a lookup for a deliberately nonexistent user returned the expected not-found result, confirming that the Auth user-lookup permission probe succeeded. A fabricated invalid bearer token was rejected with 401. These checks do not substitute for testing the signed-in user's ID token with revocation checking.
+- Confirmed that the 503 detail is raised only when Firebase token verification raises `FirebaseError` or `GoogleAuthError`. UID mapping is downstream of token verification. A real user token was not available: the shared browser page showed the signed-out state, so no token was read, copied, logged, saved, or sent.
+- Kept the auth boundary fail-closed. Added sanitized logging at the verification catch site in `backend/app/services/firebase_auth.py`; it emits only the exception type and an allowlisted error code. `backend/tests/test_firebase_auth.py` verifies that the exception message and test token are not logged.
+- Checked the Firebase environment without printing values: required frontend fields are present and the frontend/backend project IDs match. Google OAuth client IDs are absent; the Google option is correctly disabled. The backend has no `.env.example`; local `.env` files are ignored, and the frontend example file contains placeholders only.
+- Confirmed the 139 Problems output is rooted in the diagnostic service's inability to resolve `expo/tsconfig.base`; the resulting JSX/`--jsx` messages are cascading configuration diagnostics. `npx tsc --noEmit` passes, so no Explore source change was made to mask them.
+- Login and registration screens rendered in the shared browser. The browser was not authenticated, so no account was created and no verification email was sent. Direct Favorites deep-link navigation briefly returned an Expo SSR “Requiring unknown module 60” error; later navigation did not reproduce it consistently, so it remains an environment/browser limitation rather than a confirmed source regression.
+- Driver student verification uses Firebase, but trusted Firebase UID-to-driver-ID mapping remains absent. Driver write/decision endpoints continue to fail closed; no client-supplied driver ID was promoted to trusted identity.
+
+### Tests and Results
+
+- `python -m pytest -q`: **148 passed, 1 warning**. The warning is the existing Starlette deprecation notice about using `httpx` with `starlette.testclient`.
+- `npm test`: **13 passed, 0 failed**.
+- `npx tsc --noEmit`: **passed**.
+- The file-specific Problems query for `frontend/src/app/(tabs)/explore.tsx` returned no errors. The workspace Problems query reported 139 resolver/JSX diagnostics as described above.
+- Local smoke checks: `GET /ride-listings` returned 200; Favorites with a deliberately invalid fabricated token returned 401; unauthenticated Favorites access returned 401.
+- ADC/Auth lookup probe: passed for the configured project and quota project. No live, verified user token was available, so real token acceptance and Favorites access remain unverified in this run.
+- `git diff --check`: passed after the final documentation edit.
+
+### Failed Checks and Revisions
+
+- The first `npm`/`npx` commands could not find Node because `C:\Program Files\nodejs` was absent from the shell PATH. Node was already installed; adding its directory to the validation process PATH allowed the frontend tests and TypeScript check to pass. No system PATH or credentials were changed.
+- An optional `npm run lint` invocation caused Expo CLI to auto-install ESLint, create `frontend/eslint.config.js`, and modify dependency files before failing with an ESLint-version error. The generated config and lint-only package dependencies were removed, the lockfile was regenerated without them, and `npm prune` removed the 237 incidental packages. No lint pass is claimed.
+- The exact runtime exception for the authenticated 503 could not be collected from the signed-out browser session. Safe diagnostic logging is in place; no speculative authentication/configuration change was made.
+
+### Files Changed or Reviewed
+
+The final review covered this complete worktree inventory (local `.env` files are ignored and excluded):
+
+- Root/docs: `.gitignore`, `plan.md`, `docs/AI_WORKFLOW_LOG.md`.
+- Backend: `backend/app/database/passenger_identity_db.py`, `backend/app/routers/driver_listing.py`, `backend/app/routers/passenger_requests.py`, `backend/app/services/firebase_auth.py`, `backend/requirements.txt`, `backend/tests/test_create_ride_listing_api.py`, `backend/tests/test_driver_reliability.py`, `backend/tests/test_driver_requests.py`, `backend/tests/test_edit_ride_listing_api.py`, `backend/tests/test_firebase_auth.py`, `backend/tests/test_passenger_favorites.py`, `backend/tests/test_passenger_requests.py`, `backend/tests/test_ride_lifecycle.py`.
+- Frontend configuration: `frontend/.env.example`, `frontend/package.json`, `frontend/package-lock.json`.
+- Frontend routes: `frontend/src/app/_layout.tsx`, `frontend/src/app/(tabs)/driver.tsx`, `frontend/src/app/(tabs)/explore.tsx`, `frontend/src/app/(tabs)/favorites.tsx`, `frontend/src/app/driver-reliability.tsx`, `frontend/src/app/driver-requests.tsx`, `frontend/src/app/edit-ride.tsx`, `frontend/src/app/login.tsx`, `frontend/src/app/offer-ride.tsx`, `frontend/src/app/passenger-payments.tsx`, `frontend/src/app/register.tsx`, `frontend/src/app/ride-lifecycle.tsx`, `frontend/src/app/verify-email.tsx`.
+- Frontend features/services: `frontend/src/contexts/AuthContext.tsx`, `frontend/src/features/auth/AuthScreenFrame.tsx`, `frontend/src/features/auth/LoginScreen.tsx`, `frontend/src/features/auth/RegisterScreen.tsx`, `frontend/src/features/auth/RequireVerifiedStudent.tsx`, `frontend/src/features/auth/VerifyEmailScreen.tsx`, `frontend/src/features/auth/emailLogin.ts`, `frontend/src/features/auth/studentEmail.ts`, `frontend/src/features/driverListing/OfferRideScreen.tsx`, `frontend/src/features/driverReliability/DriverReliabilityScreen.tsx`, `frontend/src/features/driverRequests/DriverRequestsScreen.tsx`, `frontend/src/features/favorites/favoritesApi.ts`, `frontend/src/features/passengerRequests/passengerRequestsApi.ts`, `frontend/src/features/payments/PassengerPaymentsScreen.tsx`, `frontend/src/features/rideLifecycle/RideLifecycleScreen.tsx`, `frontend/src/services/authToken.ts`, `frontend/src/services/firebase.ts`, `frontend/src/types/firebase-auth.d.ts`.
+- Frontend tests: `frontend/tests/authToken.test.cjs`, `frontend/tests/emailLogin.test.cjs`, `frontend/tests/passengerRequestApi.test.cjs`, `frontend/tests/studentEmail.test.cjs`.
+
+The earlier S05/S06 implementation history and its then-current file list remain in the original sections above. No secret values or local `.env` files were included in this inventory.

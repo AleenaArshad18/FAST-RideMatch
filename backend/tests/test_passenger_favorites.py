@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 from app.database import driver_listing_db
 from app.database import passenger_favorites_db
 from app.main import app
-from app.routers.driver_listing import require_verified_student
 from app.routers.passenger_requests import require_verified_passenger
 from app.schemas.ride_listing import RideListingCreate
 
@@ -126,26 +125,23 @@ def test_favorite_can_be_removed(client):
     assert client.get("/passenger/favorites").json() == []
 
 
-def test_favorites_require_configured_student_verification(client):
+def test_favorites_require_firebase_authentication(client):
     app.dependency_overrides.pop(require_verified_passenger, None)
 
     response = client.get("/passenger/favorites")
 
-    assert response.status_code == 503
+    assert response.status_code == 401
     assert response.json()["detail"] == (
-        "Student verification is not configured."
+        "A Firebase bearer token is required."
     )
 
 
-def test_unverified_student_cannot_access_favorites(client):
+def test_favorites_without_firebase_token_are_unauthorized(client):
     app.dependency_overrides.pop(require_verified_passenger, None)
-    app.dependency_overrides[require_verified_student] = (
-        lambda: False
-    )
 
     response = client.get("/passenger/favorites")
 
-    assert response.status_code == 403
+    assert response.status_code == 401
     assert response.json()["detail"] == (
-        "Only verified FAST students can request rides."
+        "A Firebase bearer token is required."
     )

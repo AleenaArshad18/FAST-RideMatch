@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
+import { useAuth } from '@/contexts/AuthContext';
 import {
   addPassengerFavorite,
   getPassengerFavorites,
@@ -22,6 +23,8 @@ import {
   selectComparisonRides,
   toggleComparisonSelection,
 } from '@/features/favorites/compareRides';
+import { submitPassengerRideRequest } from '@/features/passengerRequests/passengerRequestsApi';
+import { requireVerifiedStudentToken } from '@/services/authToken';
 
 const API_URL =
   process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:8000';
@@ -52,6 +55,7 @@ type Ride = {
 
 export default function ExploreScreen() {
   const router = useRouter();
+  const auth = useAuth();
 
   const [rides, setRides] = useState<Ride[]>([]);
   const [startArea, setStartArea] = useState('');
@@ -76,6 +80,36 @@ export default function ExploreScreen() {
     Record<number, { type: 'success' | 'error'; message: string }>
   >({});
   const [comparisonIds, setComparisonIds] = useState<number[]>([]);
+  const [accountError, setAccountError] = useState('');
+
+  useEffect(() => {
+    setFavoriteIds([]);
+    setRequestedRideIds([]);
+    setFavoriteFeedback({});
+    setRequestFeedback({});
+  }, [auth.user?.uid]);
+
+  const handleAccountAction = async () => {
+    setAccountError('');
+    if (!auth.user) {
+      router.push('/login');
+      return;
+    }
+    if (!auth.isEmailVerified) {
+      router.push('/verify-email');
+      return;
+    }
+
+    try {
+      await auth.signOut();
+    } catch (signOutError) {
+      setAccountError(
+        signOutError instanceof Error
+          ? signOutError.message
+          : 'Unable to sign out.'
+      );
+    }
+  };
 
   const fetchRides = async (useFilters = false) => {
     try {
@@ -173,17 +207,20 @@ export default function ExploreScreen() {
 
   const loadFavorites = useCallback(async () => {
     try {
-      const favorites: FavoriteRide[] = await getPassengerFavorites();
+      const authToken = await requireVerifiedStudentToken(auth);
+      const favorites: FavoriteRide[] =
+        await getPassengerFavorites(authToken);
       setFavoriteIds(favorites.map((favorite) => favorite.id));
       setFavoriteError('');
     } catch (err) {
+      setFavoriteIds([]);
       setFavoriteError(
         err instanceof Error
           ? err.message
           : 'Unable to sync saved rides.'
       );
     }
-  }, []);
+  }, [auth]);
 
   useEffect(() => {
     void fetchRides();
@@ -231,24 +268,8 @@ export default function ExploreScreen() {
     });
 
     try {
-      const response = await fetch(
-        `${API_URL}/passenger/requests`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ listing_id: rideId }),
-        }
-      );
-
-      const responseData = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          responseData?.detail || 'Unable to submit your ride request.'
-        );
-      }
+      const authToken = await requireVerifiedStudentToken(auth);
+      await submitPassengerRideRequest(rideId, authToken);
 
       setRequestedRideIds((current) =>
         current.includes(rideId) ? current : [...current, rideId]
@@ -286,13 +307,14 @@ export default function ExploreScreen() {
     });
 
     try {
+      const authToken = await requireVerifiedStudentToken(auth);
       if (isFavorite) {
-        await removePassengerFavorite(rideId);
+        await removePassengerFavorite(rideId, authToken);
         setFavoriteIds((current) =>
           current.filter((favoriteId) => favoriteId !== rideId)
         );
       } else {
-        await addPassengerFavorite(rideId);
+        await addPassengerFavorite(rideId, authToken);
         setFavoriteIds((current) =>
           current.includes(rideId) ? current : [...current, rideId]
         );
@@ -536,10 +558,37 @@ export default function ExploreScreen() {
             </Text>
           </View>
 
-          <View style={styles.headerIcon}>
-            <Text style={styles.headerEmoji}>⌕</Text>
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={auth.isLoading}
+              onPress={() => void handleAccountAction()}
+              style={({ pressed }) => [
+                styles.accountButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.accountButtonText}>
+                {auth.isLoading
+                  ? 'Loading'
+                  : !auth.user
+                    ? 'Sign in'
+                    : auth.isEmailVerified
+                      ? 'Sign out'
+                      : 'Verify email'}
+              </Text>
+            </Pressable>
+            <View style={styles.headerIcon}>
+              <Text style={styles.headerEmoji}>⌕</Text>
+            </View>
           </View>
         </View>
+
+        {accountError ? (
+          <View style={styles.favoriteNotice}>
+            <Text style={styles.favoriteNoticeText}>{accountError}</Text>
+          </View>
+        ) : null}
 
         {/* Passenger payment history shortcut */}
         <Pressable
@@ -785,6 +834,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 15,
+  },
+  headerActions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  accountButton: {
+    backgroundColor: '#E5EDE1',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  accountButtonText: {
+    color: COLORS.text,
+    fontSize: 12,
+    fontWeight: '800',
   },
   brand: {
     fontSize: 11,

@@ -11,6 +11,8 @@ import {
   StyleSheet,
 } from 'react-native';
 
+import { useAuth } from '@/contexts/AuthContext';
+import { requireVerifiedStudentToken } from '@/services/authToken';
 import { ApiError } from '../../services/api';
 
 import {
@@ -24,15 +26,10 @@ import type {
   RideLifecycleResponse,
 } from './rideLifecycleApi';
 
-type RideLifecycleScreenProps = {
-  authToken?: string;
-};
-
 type RideAction = 'cancel' | 'complete';
 
-export default function RideLifecycleScreen({
-  authToken,
-}: RideLifecycleScreenProps) {
+export default function RideLifecycleScreen() {
+  const auth = useAuth();
   const [listingId, setListingId] = useState('');
 
   const [history, setHistory] =
@@ -60,17 +57,10 @@ export default function RideLifecycleScreen({
       : 'An unexpected error occurred.';
   };
 
-  // Validate the ride ID and authentication.
+  // Validate the ride ID.
   const validateInput = (): number | null => {
     setErrorMessage('');
     setSuccessMessage('');
-
-    if (!authToken?.trim()) {
-      setErrorMessage(
-        'Verified student sign-in is required.'
-      );
-      return null;
-    }
 
     const id = Number(listingId);
 
@@ -92,7 +82,7 @@ export default function RideLifecycleScreen({
   const loadHistory = async () => {
     const id = validateInput();
 
-    if (id === null || !authToken || isLoading) {
+    if (id === null || isLoading) {
       return;
     }
 
@@ -101,6 +91,7 @@ export default function RideLifecycleScreen({
     setHistory([]);
 
     try {
+      const authToken = await requireVerifiedStudentToken(auth);
       const result = await getRideLifecycleHistory(
         id,
         authToken
@@ -134,7 +125,6 @@ export default function RideLifecycleScreen({
 
     if (
       id === null ||
-      !authToken ||
       !pendingAction ||
       isLoading
     ) {
@@ -147,6 +137,7 @@ export default function RideLifecycleScreen({
     setIsLoading(true);
 
     try {
+      const authToken = await requireVerifiedStudentToken(auth);
       const result =
         action === 'cancel'
           ? await cancelRide(id, authToken)
@@ -216,10 +207,15 @@ export default function RideLifecycleScreen({
         lifecycle history.
       </Text>
 
-      {!authToken?.trim() && (
+      {(!auth.isConfigured ||
+        !auth.user ||
+        !auth.isEmailVerified) && (
         <Text style={styles.notice}>
-          Verified student sign-in is required
-          to manage rides.
+          {!auth.isConfigured
+            ? 'Sign-in is unavailable on this app right now.'
+            : !auth.user
+              ? 'Sign in with your student account to manage rides.'
+              : 'Verify your student email to manage rides.'}
         </Text>
       )}
 

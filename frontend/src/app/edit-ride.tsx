@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { View, Text, StyleSheet } from 'react-native';
 
 import OfferRideScreen from '../features/driverListing/OfferRideScreen';
+import { RequireVerifiedStudent } from '@/features/auth/RequireVerifiedStudent';
 
 export default function EditRidePage() {
   const { listingId } = useLocalSearchParams<{
@@ -18,15 +19,21 @@ export default function EditRidePage() {
     parsedListingId <= 0
   ) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.message}>
-          Please provide a valid ride listing ID.
-        </Text>
-      </View>
+      <RequireVerifiedStudent>
+        <View style={styles.container}>
+          <Text style={styles.message}>
+            Please provide a valid ride listing ID.
+          </Text>
+        </View>
+      </RequireVerifiedStudent>
     );
   }
 
-  return <OfferRideScreen listingId={parsedListingId} />;
+  return (
+    <RequireVerifiedStudent>
+      <OfferRideScreen listingId={parsedListingId} />
+    </RequireVerifiedStudent>
+  );
 }
 
 const styles = StyleSheet.create({

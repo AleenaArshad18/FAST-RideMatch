@@ -240,14 +240,14 @@ def test_unverified_student(client):
     assert response.status_code == 403
 
 
-def test_authentication_not_configured(client):
+def test_missing_bearer_token_is_unauthorized(client):
     app.dependency_overrides.pop(
         require_verified_student
     )
 
     response = client.get("/driver/requests")
 
-    assert response.status_code == 503
+    assert response.status_code == 401
 
 
 def test_request_gateway_uses_database_service(client):

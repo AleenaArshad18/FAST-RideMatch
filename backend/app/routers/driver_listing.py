@@ -18,6 +18,10 @@ from app.schemas.ride_listing import (
 
 from app.services.driver_listing import validate_driver_listing
 from app.services.passenger_discovery import search_and_filter_rides
+from app.services.firebase_auth import (
+    VerifiedStudentIdentity,
+    get_verified_student_identity,
+)
 
 
 router = APIRouter(
@@ -26,17 +30,12 @@ router = APIRouter(
 )
 
 
-def require_verified_student():
-    """
-    Authentication integration point.
-
-    Actual authentication will be connected
-    when the team's authentication system is ready.
-    """
-    raise HTTPException(
-        status_code=503,
-        detail="Student verification is not configured."
-    )
+def require_verified_student(
+    _identity: VerifiedStudentIdentity = Depends(
+        get_verified_student_identity
+    ),
+) -> bool:
+    return True
 
 
 def require_driver_identity():

@@ -10,6 +10,8 @@ import {
   StyleSheet,
 } from 'react-native';
 
+import { useAuth } from '@/contexts/AuthContext';
+import { requireVerifiedStudentToken } from '@/services/authToken';
 import { ApiError } from '../../services/api';
 
 import {
@@ -24,15 +26,10 @@ import type {
   RequestStatus,
 } from './driverRequestsApi';
 
-type DriverRequestsScreenProps = {
-  authToken?: string;
-};
-
 type RequestFilter = 'all' | RequestStatus;
 
-export default function DriverRequestsScreen({
-  authToken,
-}: DriverRequestsScreenProps) {
+export default function DriverRequestsScreen() {
+  const auth = useAuth();
   const [requests, setRequests] = useState<DriverRequest[]>([]);
 
   const [selectedRequest, setSelectedRequest] =
@@ -62,17 +59,14 @@ export default function DriverRequestsScreen({
     setErrorMessage('');
     setIsLoading(true);
 
-    if (!authToken?.trim()) {
+    if (auth.isLoading) {
       setRequests([]);
       setSelectedRequest(null);
-      setErrorMessage(
-        'Verified student sign-in is required.'
-      );
-      setIsLoading(false);
       return;
     }
 
     try {
+      const authToken = await requireVerifiedStudentToken(auth);
       const result = await getDriverRequests(authToken);
       setRequests(result);
     } catch (error) {
@@ -80,7 +74,7 @@ export default function DriverRequestsScreen({
     } finally {
       setIsLoading(false);
     }
-  }, [authToken]);
+  }, [auth]);
 
   useEffect(() => {
     setSelectedRequest(null);
@@ -91,7 +85,7 @@ export default function DriverRequestsScreen({
 
   // Retrieve the details of a selected request.
   const viewRequest = async (requestId: number) => {
-    if (!authToken || isProcessing || isLoading) {
+    if (isProcessing || isLoading) {
       return;
     }
 
@@ -100,6 +94,7 @@ export default function DriverRequestsScreen({
     setSuccessMessage('');
 
     try {
+      const authToken = await requireVerifiedStudentToken(auth);
       const result = await getDriverRequest(
         requestId,
         authToken
@@ -118,7 +113,7 @@ export default function DriverRequestsScreen({
     requestId: number,
     decision: 'accept' | 'reject'
   ) => {
-    if (!authToken || isProcessing || isLoading) {
+    if (isProcessing || isLoading) {
       return;
     }
 
@@ -127,6 +122,7 @@ export default function DriverRequestsScreen({
     setSuccessMessage('');
 
     try {
+      const authToken = await requireVerifiedStudentToken(auth);
       const result =
         decision === 'accept'
           ? await acceptDriverRequest(
@@ -315,7 +311,10 @@ export default function DriverRequestsScreen({
             disabled={
               isLoading ||
               isProcessing ||
-              !authToken?.trim()
+              auth.isLoading ||
+              !auth.isConfigured ||
+              !auth.user ||
+              !auth.isEmailVerified
             }
             onPress={loadRequests}
           >

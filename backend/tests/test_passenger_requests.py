@@ -88,39 +88,9 @@ def test_unauthenticated_passenger_request_fails_closed(client):
 
     response = client.get("/passenger/requests")
 
-    assert response.status_code == 503
+    assert response.status_code == 401
     assert response.json()["detail"] == (
-        "Student verification is not configured."
-    )
-
-
-def test_unverified_passenger_is_forbidden(client):
-    app.dependency_overrides[require_verified_student] = (
-        lambda: False
-    )
-    app.dependency_overrides.pop(require_passenger_identity, None)
-    app.dependency_overrides.pop(require_verified_passenger, None)
-
-    response = client.get("/passenger/requests")
-
-    assert response.status_code == 403
-    assert response.json()["detail"] == (
-        "Only verified FAST students can request rides."
-    )
-
-
-def test_verified_passenger_without_identity_provider_fails_closed(client):
-    app.dependency_overrides[require_verified_student] = (
-        lambda: True
-    )
-    app.dependency_overrides.pop(require_passenger_identity, None)
-    app.dependency_overrides.pop(require_verified_passenger, None)
-
-    response = client.get("/passenger/requests")
-
-    assert response.status_code == 503
-    assert response.json()["detail"] == (
-        "Passenger identity verification is not configured."
+        "A Firebase bearer token is required."
     )
 
 

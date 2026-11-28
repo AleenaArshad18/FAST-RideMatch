@@ -154,3 +154,43 @@ The authentication provider remains an external integration dependency. The S06 
 Cycle 3 is the next project cycle. Its stories and implementation tasks are to be taken up by the team in the next cycle.
 
 No Cycle 3 implementation or test results are claimed in this plan.
+
+---
+
+## Post-cycle Firebase Authentication and Final Integration Review — 2026-11-29
+
+This addendum preserves the earlier cycle snapshots. It supersedes their then-current authentication status only where the later Firebase work below applies.
+
+### Current implementation
+
+- The Expo app has a Firebase Auth provider, email/password registration and login screens, email-verification and resend flow, and a shared ID-token helper for protected API requests.
+- The backend verifies Firebase ID tokens with Firebase Admin and Application Default Credentials, checks revocation, requires a verified `@isb.nu.edu.pk` address, and maps the verified Firebase UID to a stable internal passenger ID.
+- Passenger requests, Favorites, and passenger payments use the verified passenger identity. S08 Favorites and S09 Payments remain covered by their existing backend and frontend flows.
+- Driver student-email verification uses Firebase. Trusted mapping from a Firebase UID to the legacy internal driver ID is still unimplemented; driver write and request-decision routes remain fail-closed rather than trusting a client-supplied ID.
+- Firebase web configuration is present in the ignored local frontend environment and its project ID matches the backend setting. Google OAuth client IDs are absent, so Google sign-in remains unavailable; the UI presents it as disabled.
+
+### Verification performed in this review
+
+| Check | Result |
+|---|---|
+| Complete backend suite (`python -m pytest -q`) | 148 passed, 1 Starlette/httpx deprecation warning |
+| Frontend tests (`npm test`) | 13 passed |
+| Frontend TypeScript (`npx tsc --noEmit`) | Passed |
+| `git diff --check` | Passed |
+| Local `GET /ride-listings` | 200 |
+| Local Favorites request with a fabricated invalid token | 401, as expected |
+| Firebase Admin/ADC probe | Project and quota project matched; Auth user lookup permission succeeded |
+
+The Firebase Admin revocation exception in the installed SDK is a subclass of the invalid-token exception handled as 401. The safe Auth lookup probe and invalid-token request do not reproduce the signed-in user's request and do not establish that the user's live token passes revocation checking.
+
+The workspace diagnostic tool reported 139 Problems entries. Its first diagnostic is that it cannot resolve `expo/tsconfig.base`; the subsequent JSX/`--jsx` diagnostics follow from that configuration-resolution failure. The project TypeScript command passes, and the file-specific diagnostic query found no Explore errors. These entries are editor/tool project-resolution diagnostics, not reproduced compiler errors; no source workaround was added.
+
+The shared browser page was signed out. Login and registration screens rendered, but no real registration, verification email, login, or authenticated Favorites request was performed in this review. A direct Favorites deep link initially showed an Expo SSR “Requiring unknown module 60” error; a later navigation did not reproduce that error consistently. This browser/development-server behavior remains unverified and is not attributed to the Firebase 503.
+
+### Remaining work and limitations
+
+- The exact exception behind the user's real-token `503 Firebase token verification is unavailable.` remains unknown: the signed-in browser session was not available and no sanitized diagnostic from that request was visible. The backend now logs only the exception class and an allowlisted error code at that catch site; it never logs the exception message or token. No speculative credential or project-setting changes were made.
+- A real verified passenger's access to Favorites must still be confirmed against the authenticated session. The existing automated integration tests use a mocked Firebase verifier.
+- Configure platform-specific Google OAuth client IDs before claiming Google sign-in works.
+- Implement trusted Firebase-UID-to-driver-ID mapping before enabling driver write and decision routes.
+- The extra `npm run lint` attempt did not pass: Expo CLI auto-installed ESLint/configuration and then returned an ESLint-version error. Those incidental manifest/config changes and packages were removed; lint is not reported as passing.

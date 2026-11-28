@@ -11,11 +11,14 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from 'expo-router';
 
+import { RequireVerifiedStudent } from '@/features/auth/RequireVerifiedStudent';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   getPassengerFavorites,
   removePassengerFavorite,
 } from '@/features/favorites/favoritesApi';
 import type { FavoriteRide } from '@/features/favorites/favoritesApi';
+import { requireVerifiedStudentToken } from '@/services/authToken';
 
 const COLORS = {
   background: '#FAFAF7',
@@ -28,6 +31,7 @@ const COLORS = {
 };
 
 export default function FavoritesScreen() {
+  const auth = useAuth();
   const [favorites, setFavorites] = useState<FavoriteRide[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -37,8 +41,10 @@ export default function FavoritesScreen() {
     try {
       setLoading(true);
       setError('');
-      setFavorites(await getPassengerFavorites());
+      const authToken = await requireVerifiedStudentToken(auth);
+      setFavorites(await getPassengerFavorites(authToken));
     } catch (loadError) {
+      setFavorites([]);
       setError(
         loadError instanceof Error
           ? loadError.message
@@ -47,7 +53,7 @@ export default function FavoritesScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [auth]);
 
   useFocusEffect(
     useCallback(() => {
@@ -59,7 +65,8 @@ export default function FavoritesScreen() {
     try {
       setRemovingId(listingId);
       setError('');
-      await removePassengerFavorite(listingId);
+      const authToken = await requireVerifiedStudentToken(auth);
+      await removePassengerFavorite(listingId, authToken);
       setFavorites((current) =>
         current.filter((ride) => ride.id !== listingId)
       );
@@ -89,6 +96,7 @@ export default function FavoritesScreen() {
   };
 
   return (
+    <RequireVerifiedStudent>
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
       <ScrollView
@@ -174,6 +182,7 @@ export default function FavoritesScreen() {
         </Text>
       </ScrollView>
     </SafeAreaView>
+    </RequireVerifiedStudent>
   );
 }
 

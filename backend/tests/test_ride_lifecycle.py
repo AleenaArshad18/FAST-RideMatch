@@ -383,7 +383,7 @@ def test_unverified_student(client):
     assert response.status_code == 403
 
 
-def test_authentication_not_configured(client):
+def test_missing_bearer_token_is_unauthorized(client):
     listing_id = create_listing()
 
     app.dependency_overrides.pop(
@@ -394,7 +394,7 @@ def test_authentication_not_configured(client):
         f"/ride-listings/{listing_id}/cancel"
     )
 
-    assert response.status_code == 503
+    assert response.status_code == 401
 
 
 @pytest.mark.parametrize("action", ["cancel", "complete"])

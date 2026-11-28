@@ -13,7 +13,7 @@ export type FavoriteRide = {
   favorited_at: string;
 };
 
-export function getPassengerFavorites(authToken?: string) {
+export function getPassengerFavorites(authToken: string) {
   return apiRequest<FavoriteRide[]>('/passenger/favorites', {
     requiresAuth: true,
     authToken,
@@ -22,7 +22,7 @@ export function getPassengerFavorites(authToken?: string) {
 
 export function addPassengerFavorite(
   listingId: number,
-  authToken?: string
+  authToken: string
 ) {
   return apiRequest<FavoriteRide>(
     `/passenger/favorites/${listingId}`,
@@ -36,7 +36,7 @@ export function addPassengerFavorite(
 
 export function removePassengerFavorite(
   listingId: number,
-  authToken?: string
+  authToken: string
 ) {
   return apiRequest<void>(
     `/passenger/favorites/${listingId}`,
