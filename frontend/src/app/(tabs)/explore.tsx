@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -10,6 +10,18 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useFocusEffect } from 'expo-router';
+
+import {
+  addPassengerFavorite,
+  getPassengerFavorites,
+  removePassengerFavorite,
+} from '@/features/favorites/favoritesApi';
+import type { FavoriteRide } from '@/features/favorites/favoritesApi';
+import {
+  selectComparisonRides,
+  toggleComparisonSelection,
+} from '@/features/favorites/compareRides';
 
 const API_URL =
   process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:8000';
@@ -55,6 +67,13 @@ export default function ExploreScreen() {
   const [requestFeedback, setRequestFeedback] = useState<
     Record<number, { type: 'success' | 'error'; message: string }>
   >({});
+  const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
+  const [favoriteError, setFavoriteError] = useState('');
+  const [favoriteActionId, setFavoriteActionId] = useState<number | null>(null);
+  const [favoriteFeedback, setFavoriteFeedback] = useState<
+    Record<number, { type: 'success' | 'error'; message: string }>
+  >({});
+  const [comparisonIds, setComparisonIds] = useState<number[]>([]);
 
   const fetchRides = async (useFilters = false) => {
     try {
@@ -128,6 +147,11 @@ export default function ExploreScreen() {
 
       const data: Ride[] = await response.json();
       setRides(data);
+      setComparisonIds((current) =>
+        current.filter((listingId) =>
+          data.some((ride) => ride.id === listingId)
+        )
+      );
       setSearchMessage(
         data.length === 1
           ? '1 ride found'
@@ -145,9 +169,29 @@ export default function ExploreScreen() {
     }
   };
 
+  const loadFavorites = useCallback(async () => {
+    try {
+      const favorites: FavoriteRide[] = await getPassengerFavorites();
+      setFavoriteIds(favorites.map((favorite) => favorite.id));
+      setFavoriteError('');
+    } catch (err) {
+      setFavoriteError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to sync saved rides.'
+      );
+    }
+  }, []);
+
   useEffect(() => {
     void fetchRides();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadFavorites();
+    }, [loadFavorites])
+  );
 
   const resetFilters = () => {
     setStartArea('');
@@ -230,6 +274,80 @@ export default function ExploreScreen() {
     }
   };
 
+  const toggleFavorite = async (rideId: number) => {
+    const isFavorite = favoriteIds.includes(rideId);
+    setFavoriteActionId(rideId);
+    setFavoriteFeedback((current) => {
+      const next = { ...current };
+      delete next[rideId];
+      return next;
+    });
+
+    try {
+      if (isFavorite) {
+        await removePassengerFavorite(rideId);
+        setFavoriteIds((current) =>
+          current.filter((favoriteId) => favoriteId !== rideId)
+        );
+      } else {
+        await addPassengerFavorite(rideId);
+        setFavoriteIds((current) =>
+          current.includes(rideId) ? current : [...current, rideId]
+        );
+      }
+
+      setFavoriteFeedback((current) => ({
+        ...current,
+        [rideId]: {
+          type: 'success',
+          message: isFavorite
+            ? 'Removed from your favorites.'
+            : 'Saved to your favorites.',
+        },
+      }));
+      setFavoriteError('');
+    } catch (err) {
+      setFavoriteFeedback((current) => ({
+        ...current,
+        [rideId]: {
+          type: 'error',
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Unable to update your favorites.',
+        },
+      }));
+    } finally {
+      setFavoriteActionId(null);
+    }
+  };
+
+  const comparisonRides = selectComparisonRides(rides, comparisonIds);
+  const comparisonRows = [
+    {
+      label: 'ROUTE',
+      value: (ride: Ride) =>
+        `${ride.start_area} → ${ride.destination_area}`,
+    },
+    {
+      label: 'DEPARTURE',
+      value: (ride: Ride) => formatDeparture(ride.departure_time),
+    },
+    {
+      label: 'AVAILABLE SEATS',
+      value: (ride: Ride) => `${ride.available_seats}`,
+    },
+    {
+      label: 'VEHICLE',
+      value: (ride: Ride) => ride.vehicle_details,
+    },
+    {
+      label: 'FARE PER PASSENGER',
+      value: (ride: Ride) =>
+        `Rs. ${Number(ride.fare).toLocaleString('en-PK')}`,
+    },
+  ];
+
   const renderRideCard = (ride: Ride) => (
     <View key={ride.id} style={styles.rideCard}>
       <View style={styles.rideTopRow}>
@@ -297,6 +415,65 @@ export default function ExploreScreen() {
           <Text style={styles.fareIconText}>PKR</Text>
         </View>
       </View>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.favoriteButton,
+          favoriteIds.includes(ride.id) && styles.favoriteButtonSelected,
+          pressed && styles.pressed,
+        ]}
+        onPress={() => void toggleFavorite(ride.id)}
+        disabled={favoriteActionId !== null}
+      >
+        {favoriteActionId === ride.id ? (
+          <View style={styles.requestLoading}>
+            <ActivityIndicator size="small" color="#263B2B" />
+            <Text style={styles.favoriteButtonText}>Updating...</Text>
+          </View>
+        ) : (
+          <Text style={styles.favoriteButtonText}>
+            {favoriteIds.includes(ride.id)
+              ? '♥ Remove from favorites'
+              : '♡ Add to favorites'}
+          </Text>
+        )}
+      </Pressable>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.compareButton,
+          comparisonIds.includes(ride.id) && styles.compareButtonSelected,
+          pressed && styles.pressed,
+        ]}
+        onPress={() =>
+          setComparisonIds((current) =>
+            toggleComparisonSelection(current, ride.id)
+          )
+        }
+        disabled={
+          !comparisonIds.includes(ride.id) &&
+          comparisonIds.length >= 2
+        }
+      >
+        <Text style={styles.compareButtonText}>
+          {comparisonIds.includes(ride.id)
+            ? 'Remove from comparison'
+            : 'Compare this ride'}
+        </Text>
+      </Pressable>
+
+      {favoriteFeedback[ride.id] ? (
+        <Text
+          style={[
+            styles.requestFeedback,
+            favoriteFeedback[ride.id].type === 'success'
+              ? styles.requestSuccess
+              : styles.requestError,
+          ]}
+        >
+          {favoriteFeedback[ride.id].message}
+        </Text>
+      ) : null}
 
       <Pressable
         style={({ pressed }) => [
@@ -480,6 +657,14 @@ export default function ExploreScreen() {
           </View>
         </View>
 
+        {favoriteError ? (
+          <View style={styles.favoriteNotice}>
+            <Text style={styles.favoriteNoticeText}>
+              Favorites could not be synced: {favoriteError}
+            </Text>
+          </View>
+        ) : null}
+
         {loading ? (
           <View style={styles.stateCard}>
             <ActivityIndicator size="large" color="#647D69" />
@@ -514,6 +699,46 @@ export default function ExploreScreen() {
         ) : (
           rides.map(renderRideCard)
         )}
+
+        {comparisonRides.length > 0 ? (
+          <View style={styles.comparisonSection}>
+            <View style={styles.comparisonHeading}>
+              <View>
+                <Text style={styles.sectionTitle}>Compare rides</Text>
+                <Text style={styles.sectionSubtitle}>
+                  Side-by-side details for selected available rides.
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setComparisonIds([])}
+                style={styles.clearComparisonButton}
+              >
+                <Text style={styles.clearComparisonText}>Clear</Text>
+              </Pressable>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.comparisonColumns}
+            >
+              {comparisonRides.map((ride) => (
+                <View key={ride.id} style={styles.comparisonColumn}>
+                  <Text style={styles.comparisonRideTitle}>
+                    Ride #{ride.id}
+                  </Text>
+                  {comparisonRows.map((row) => (
+                    <View key={row.label} style={styles.comparisonRow}>
+                      <Text style={styles.comparisonLabel}>{row.label}</Text>
+                      <Text style={styles.comparisonValue}>
+                        {row.value(ride)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <Text style={styles.footer}>
           Share the road. Make the journey better. 💚
@@ -860,6 +1085,38 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#66572F',
   },
+  favoriteButton: {
+    backgroundColor: '#F6E9EC',
+    borderRadius: 12,
+    minHeight: 43,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 13,
+  },
+  favoriteButtonSelected: {
+    backgroundColor: '#F2D8DE',
+  },
+  favoriteButtonText: {
+    color: '#70434D',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  compareButton: {
+    backgroundColor: '#F5F6F1',
+    borderRadius: 12,
+    minHeight: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 9,
+  },
+  compareButtonSelected: {
+    backgroundColor: '#DCE8D8',
+  },
+  compareButtonText: {
+    color: COLORS.text,
+    fontSize: 12,
+    fontWeight: '700',
+  },
   requestButton: {
     backgroundColor: COLORS.sage,
     borderRadius: 12,
@@ -891,6 +1148,73 @@ const styles = StyleSheet.create({
   },
   requestError: {
     color: COLORS.red,
+  },
+  favoriteNotice: {
+    backgroundColor: '#FFF3D1',
+    borderRadius: 13,
+    padding: 13,
+    marginBottom: 13,
+  },
+  favoriteNoticeText: {
+    color: '#66572F',
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  comparisonSection: {
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 16,
+    marginTop: 10,
+  },
+  comparisonHeading: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 13,
+  },
+  clearComparisonButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  clearComparisonText: {
+    color: '#647D69',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  comparisonColumns: {
+    gap: 10,
+  },
+  comparisonColumn: {
+    width: 205,
+    backgroundColor: '#F8F9F5',
+    borderRadius: 14,
+    padding: 12,
+  },
+  comparisonRideTitle: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '800',
+    marginBottom: 5,
+  },
+  comparisonRow: {
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingVertical: 9,
+  },
+  comparisonLabel: {
+    color: COLORS.muted,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  comparisonValue: {
+    color: COLORS.text,
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '600',
+    marginTop: 4,
   },
   stateCard: {
     backgroundColor: COLORS.white,

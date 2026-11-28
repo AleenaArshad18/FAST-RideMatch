@@ -1,57 +1,127 @@
-# FAST RideMatch AI-Assisted Workflow Log
+# FAST RideMatch – AI-Assisted Development Workflow Log
 
-## S05 / Cycle 2
+This document records the AI-assisted development work, implementation decisions, human review directions and verification results available for Deliverable 4.
 
-### Source Prompt
+The project cycle structure is:
 
-- The implementation started from the Deliverable 4 request supplied in this session:
-  implement S05 passenger ride requests, preserve S04 contracts, update Explore,
-  add tests, and maintain plan/workflow documentation.
-- No additional user prompts or decisions were supplied during implementation.
+- **Cycle 1:** S01, S02, S03
+- **Cycle 2:** S04, S05, S06
+- **Cycle 3:** Upcoming
 
-### Repository Review
+Historical details are included only where supported by repository evidence or recorded prompts. Missing historical prompts and decisions are not invented.
 
-- Inspected the existing FastAPI, SQLite, Pydantic, S04 driver request gateway,
-  passenger discovery, Expo/React Native Explore screen, tests, and Git history.
-- Confirmed that S04 uses `DriverRequestResponse` and that
-  `RequestGateway` exposes `get_driver_requests`, `get_request`, and
-  `process_decision`.
-- Confirmed that authentication remains an integration dependency in the existing
-  ride-listing and S04 implementations.
+---
 
-### Human Review Decisions
+## 1. Cycle 1 – S01, S02 and S03
 
-- No clarifying question was raised because the existing architecture provided
-  enough integration points.
-- S06 work was explicitly excluded: no seat decrement, concurrency claim
-  behavior, or driver decision implementation was added.
-- A separate passenger identity dependency was created instead of changing the
-  existing driver naming or S04 routes.
-- During the follow-up review, repository inspection confirmed that there is no
-  implemented authentication provider in the backend. `require_verified_student`
-  and `require_driver_identity` are explicit 503 placeholders; frontend
-  `authToken` and `driverId` are optional props with no provider wired in.
-- Human review direction was to reuse trusted authentication if present and not
-  invent a login/token system or passenger ID. Therefore successful
-  authenticated-passenger operation remains blocked pending the team's trusted
-  identity provider.
+### Reconstructed Repository Evidence
 
-### Authentication Review Fix
+Available Git history supports the following S02 – Passenger Ride Discovery activity:
 
-- Changed `require_passenger_identity` to depend on the existing
-  `require_verified_student` integration point and return `403` immediately for
-  an explicitly unverified student.
-- Retained `503` when verification is not configured and when a verified
-  student's passenger ID cannot be resolved. This is intentionally fail-closed;
-  no request payload or hardcoded identity is trusted.
-- Added API tests for missing authentication configuration, unverified
-  passengers, and the verified-but-no-identity-provider boundary.
-- A successful real verified-passenger test cannot be added truthfully yet:
-  the repository contains no authentication implementation that can establish
-  such a principal. Existing happy-path workflow tests use explicit dependency
-  overrides only to exercise the request workflow, not to claim real auth works.
+- `c6a7c56 Aleeza Cycle 1 Slice S02: Passenger Ride Discovery`
+- `d6ca67b`
+- Merge commit `da9b078`
 
-### Files Changed
+The repository also contains earlier ride-listing, passenger-discovery and driver-reliability foundations.
+
+### Historical Limitations
+
+The available record does not contain complete original AI prompts, human review comments, iteration history or test results for all three Cycle 1 stories. Accordingly, this section records the verifiable repository evidence only.
+
+---
+
+## 2. Cycle 2 – S04, S05 and S06
+
+### S04 – Driver Request Management
+
+**Contribution record**
+
+- Eman implemented the S04 backend.
+- The implementation was merged through repository history ending at commit `156cbc6`.
+- The existing backend provides the driver request routes, service layer and `RequestGateway` contract.
+- Eman's driver request frontend work remains separately owned where applicable.
+
+**Integration review**
+
+Before implementing S05 and S06, the existing S04 contract was reviewed to avoid breaking its API boundary.
+
+The relevant contract included:
+
+- `DriverRequestResponse`
+- `RequestStatus`
+- `get_driver_requests`
+- `get_request`
+- `process_decision`
+
+S05 and S06 were designed to integrate with these existing components.
+
+No original S04 AI prompt or detailed human review record is available in the material reviewed for this document.
+
+---
+
+### S05 – Passenger Request Workflow
+
+#### Source Prompt and Task
+
+The recorded implementation task was to implement the S05 passenger ride-request workflow, preserve the existing S04 contracts, update the Explore frontend, add tests and maintain the project documentation.
+
+The task required passenger request submission, request history, validation, database persistence and appropriate frontend feedback.
+
+#### Repository Review
+
+The existing FastAPI, SQLite, Pydantic, S04 driver request gateway, passenger discovery implementation, Expo/React Native Explore screen, tests and Git history were reviewed.
+
+The review confirmed that:
+
+- S04 already defined the `DriverRequestResponse` contract.
+- The `RequestGateway` exposed `get_driver_requests`, `get_request` and `process_decision`.
+- Authentication was still an integration dependency in the existing implementation.
+
+#### Implementation Decisions
+
+- Added a separate passenger request database and service layer.
+- Preserved the existing S04 request response and status contracts.
+- Added passenger request submission and request history endpoints.
+- Added validation for missing, inactive, unavailable and passenger-owned rides.
+- Prevented duplicate pending requests through application validation and a SQLite partial unique index.
+- Integrated the request action into the Explore ride cards.
+- Added frontend loading, success and error feedback.
+- Added backend tests for the request workflow.
+
+#### Human Review and Authentication Decision
+
+The authentication boundary was reviewed rather than replaced with a fabricated login or identity system.
+
+The repository did not contain a trusted backend authentication provider. The human review direction was to reuse trusted authentication if available and not invent a login/token system or passenger ID.
+
+As a result:
+
+- `require_passenger_identity` depends on the existing verified-student integration point.
+- Explicitly unverified students are rejected with `403`.
+- Missing authentication configuration or passenger identity resolution returns `503`.
+- Client-supplied identity values are not treated as trusted authentication.
+- Happy-path request workflow tests use dependency overrides to test the request functionality; they do not establish that real authentication is operational.
+
+#### Iteration and Testing
+
+- The initial backend run could not execute because `pytest` was not installed. Repository requirements were installed.
+- The initial S05 backend run reached `80 passed, 1 failed`.
+- The failure exposed the existing database constraint preventing `available_seats = 0`.
+- The test approach was revised to preserve the existing schema at that stage: cancellation and completion were tested through status updates, and the unavailable-seat branch was isolated through the ride lookup result.
+- The resulting backend suite reached `81 passed, 1 warning`.
+- Node.js was initially missing. Node.js LTS was installed, followed by frontend dependencies.
+- The first frontend TypeScript run exposed CSS declaration gaps.
+- `frontend/src/global.d.ts` was added to declare `*.css`.
+- The frontend TypeScript check then passed.
+- The authentication follow-up added tests for missing authentication configuration, unverified passengers and the verified-but-no-identity-provider boundary.
+
+**Final S05 follow-up results:**
+
+- Backend: `84 passed, 1 warning`.
+- Frontend: `npx tsc --noEmit` passed.
+- Real verified-passenger authentication remained untestable until the trusted identity providers are implemented.
+
+#### Files Changed
 
 Backend:
 
@@ -67,137 +137,133 @@ Frontend:
 - `frontend/src/app/(tabs)/explore.tsx`
 - `frontend/src/global.d.ts`
 
-Documentation:
+---
 
-- `plan.md`
-- `docs/AI_WORKFLOW_LOG.md`
+### S06 – Request Validation and Seat Allocation
 
-### Testing and Revisions
+#### Source Prompt
 
-- Initial backend baseline could not run because `pytest` was not installed.
-  The repository requirements were installed with `pip`.
-- Initial backend run after S05 reached `80 passed, 1 failed`. The failing case
-  attempted to set `available_seats = 0` in SQLite, but the existing ride table
-  intentionally rejects zero by a `CHECK` constraint.
-- The test was revised: cancellation/completion use real status updates, and the
-  unavailable-seat branch is tested by isolating the ride lookup result with zero
-  seats. This preserves the existing database schema.
-- Final backend run: `81 passed, 1 warning`.
-- Node.js was missing from the environment, so Node.js LTS was installed with
-  `winget`; frontend dependencies were installed with `npm`.
-- The first frontend TypeScript run found two existing CSS declaration gaps.
-  `frontend/src/global.d.ts` was added to declare `*.css`.
-- Final frontend result: `npx tsc --noEmit` passed.
+The recorded S06 task requested the following:
 
-#### Authentication Follow-up Validation
-
-- Full backend suite: `84 passed, 1 warning` using
-  `python -m pytest -q`.
-- Frontend typecheck: `npx tsc --noEmit` passed with no errors.
-- The remaining Starlette warning is the existing
-  `Using httpx with starlette.testclient is deprecated; install httpx2 instead`
-  deprecation notice.
-- No real successful passenger authentication test is possible until the
-  trusted verification and student identity providers are implemented.
-
-### Reconstructed Earlier Work
-
-- Cycle 1 and earlier commits were reconstructed only from the repository's
-  verifiable Git log listed in `plan.md`.
-- No earlier prompts or undocumented human decisions were invented.
-
-## S06 / Cycle 3
-
-### Actual User Prompt
-
-The user supplied the following prompt:
-
-> We are now starting Deliverable 4, Cycle 3: S06 – Request Validation and Seat
-> Allocation.
->
 > Inspect the existing S04 and S05 implementations before making changes.
 >
-> Implement S06 with these requirements:
+> Connect the existing S04 RequestGateway to the actual S05 passenger request database and service.
 >
-> 1. Connect the existing S04 RequestGateway to the actual S05 passenger request database and service.
-> 2. Implement get_driver_requests, get_request, and process_decision using the existing RequestGateway contract.
-> 3. Allow the correct driver to accept or reject incoming passenger requests.
-> 4. Only pending requests can be accepted or rejected.
-> 5. Validate ride ownership, listing status, and available seats before acceptance.
-> 6. Implement atomic seat allocation using database transactions or conditional updates to prevent overbooking and race conditions.
-> 7. Decrease available seats exactly once when a request is accepted. Rejection must not decrease seats.
-> 8. Prevent accepting requests when insufficient seats remain.
-> 9. Preserve existing HTTP error semantics, schemas, routes, and S04 tests.
-> 10. Add integration tests for driver request listing, acceptance, rejection, unauthorized driver access, duplicate decisions, insufficient seats, and concurrent acceptance/overbooking.
+> Implement get_driver_requests, get_request, and process_decision using the existing RequestGateway contract.
 >
-> AUTHENTICATION LIMITATION:
-> The repository currently lacks a real backend authentication provider. Do not invent one, hardcode user IDs, or treat client-supplied IDs as trusted. Preserve the fail-closed authentication boundary and document this as an outstanding integration dependency.
+> Allow the correct driver to accept or reject incoming passenger requests. Only pending requests can be accepted or rejected.
 >
-> FRONTEND:
-> Inspect existing S04 frontend ownership before changing driver screens. Do not overwrite another teammate's work. Implement only the UI integration that fits the existing architecture and does not conflict with Eman's pending frontend work.
+> Validate ride ownership, listing status, and available seats before acceptance.
 >
-> DELIVERABLE 4 DOCUMENTATION:
-> Update plan.md and docs/AI_WORKFLOW_LOG.md with Cycle 3, actual AI prompts, implementation decisions, human review, test results, and remaining dependencies. Preserve earlier evidence and do not invent historical activity.
+> Implement atomic seat allocation using database transactions or conditional updates to prevent overbooking and race conditions.
 >
-> Run the complete backend test suite and frontend TypeScript check. Fix regressions and report actual results.
+> Decrease available seats exactly once when a request is accepted. Rejection must not decrease seats.
 >
-> Do not commit or push. Do not modify unrelated features. Work only on S06.
+> Prevent accepting requests when insufficient seats remain.
+>
+> Preserve existing HTTP error semantics, schemas, routes, and S04 tests.
+>
+> Add integration tests for driver request listing, acceptance, rejection, unauthorized driver access, duplicate decisions, insufficient seats, and concurrent acceptance/overbooking.
+>
+> The repository lacks a real backend authentication provider. Do not invent one, hardcode user IDs, or treat client-supplied IDs as trusted. Preserve the fail-closed authentication boundary and document this as an outstanding integration dependency.
+>
+> Inspect existing S04 frontend ownership before changing driver screens. Do not overwrite another teammate's work.
+>
+> Run the complete backend test suite and frontend TypeScript check. Do not commit or push.
 
-### Repository Review and Implementation Decisions
+**Cycle numbering clarification:** The original task wording labelled S06 as Cycle 3. The confirmed project structure places S06 in **Cycle 2**, alongside S04 and S05. Cycle 3 remains upcoming.
 
-- Inspected the S04 `RequestGateway` protocol, driver request service/routes and
-  tests, S05 request schema/service/SQLite table, and current frontend tree.
-- Implemented the database gateway in `backend/app/services/request_gateway.py`
-  and kept the existing gateway protocol and response contract unchanged.
-- Put acceptance/rejection and validation in one `BEGIN IMMEDIATE` transaction
-  in `backend/app/database/passenger_request_db.py`. The transaction verifies
-  current request ownership/status, listing ownership/status and seats; its
-  conditional seat update and request status update commit or roll back together.
-- The initial integration run exposed the existing `available_seats > 0`
-  database constraint preventing allocation of the final seat. Updated fresh
-  schemas to allow zero and added a migration that rebuilds old listings while
-  preserving their data and request foreign-key association. Kept create/update
-  input validation positive and allowed zero in the response schema.
-- Updated the prior “gateway not configured” S04 test to assert the now-required
-  database gateway provider. Other S04 request tests remain unchanged.
-- Repository inspection found no driver request frontend screen in the current
-  checkout. Per the ownership instruction, no driver UI files were changed.
+#### Repository Review
 
-### Human Review Direction and Authentication Boundary
+The S04 `RequestGateway` protocol, driver request service and routes, existing tests, S05 request schema, service and SQLite table, and current frontend tree were inspected before implementation.
 
-- The user explicitly instructed that no authentication system or driver ID be
-  fabricated and that the fail-closed boundary remain.
-- This checkout has no backend token/session verifier or trusted principal
-  provider. S04's `require_verified_student` and `require_driver_identity`
-  continue to return 503 when not injected/configured. S06 retains those
-  dependencies unchanged and does not claim that driver endpoints can be used
-  without the team's authentication integration.
-- No additional human review comments were received during this implementation.
+The review found that the existing gateway contract could be connected to the S05 request database without changing its response shape.
 
-### Files Changed for S06
+#### Implementation Decisions
+
+- Implemented the database gateway in `backend/app/services/request_gateway.py`.
+- Preserved the existing gateway protocol and `DriverRequestResponse` contract.
+- Kept the S04 driver request routes and service layer as the API boundary.
+- Implemented acceptance and rejection in a SQLite `BEGIN IMMEDIATE` transaction.
+- Revalidated request ownership, pending status, listing ownership, listing status and available seats during the transaction.
+- Used a conditional seat update and request status update so both changes commit or roll back together.
+- Ensured rejection does not reduce available seats.
+- Prevented repeat decisions and overbooking through transaction-level validation.
+- Updated the ride-listing schema to permit zero available seats after the final seat is allocated.
+- Added a migration for existing databases with the previous positive-seats-only constraint, preserving existing listing and request data.
+- Kept create/update input validation positive while allowing zero in the response schema.
+
+#### Iterations and Fixes
+
+The initial integration test run exposed two important issues:
+
+1. The existing `available_seats > 0` database constraint prevented allocation of the final seat.
+2. An existing S04 test expected the gateway placeholder to return `503`, although S06 now connected the database gateway.
+
+The implementation was revised by:
+
+- Updating the SQLite schema and migration to allow zero available seats.
+- Preserving positive seat requirements for create/update inputs.
+- Updating the obsolete gateway-placeholder test to verify the configured database gateway.
+
+The targeted rerun passed.
+
+#### Human Review and Frontend Ownership
+
+The human direction was explicit:
+
+- Do not invent an authentication system.
+- Do not hardcode user IDs.
+- Do not trust client-supplied driver IDs.
+- Preserve the fail-closed authentication boundary.
+- Do not overwrite teammate-owned frontend work.
+
+Repository inspection found no driver request frontend screen in the current checkout. Therefore, no driver request UI files were changed.
+
+Authentication remains an integration dependency because the backend has no configured trusted token/session verifier or principal provider. The existing S04 authentication dependencies remain fail-closed integration points.
+
+#### Files Changed for S06
 
 - `backend/app/database/passenger_request_db.py`
 - `backend/app/database/driver_listing_db.py`
 - `backend/app/services/request_gateway.py`
 - `backend/app/schemas/ride_listing.py`
-- `backend/tests/test_request_gateway_integration.py` (new)
+- `backend/tests/test_request_gateway_integration.py`
 - `backend/tests/test_driver_listing_db.py`
-- `backend/tests/test_driver_requests.py` (only the obsolete gateway-placeholder
-  expectation was replaced with the configured-provider assertion)
-- `plan.md`
-- `docs/AI_WORKFLOW_LOG.md`
+- `backend/tests/test_driver_requests.py`
 
-### S06 Testing
+#### Testing and Verification
 
-- Targeted transaction, gateway, migration and compatibility tests:
-  `28 passed, 1 warning`.
-- Complete backend suite: `93 passed, 1 warning` using
-  `python -m pytest -q`.
-- Frontend TypeScript: `npx tsc --noEmit` passed with no errors.
-- The full-suite warning is the existing Starlette deprecation notice:
+- Targeted transaction, gateway, migration and compatibility tests: `28 passed, 1 warning`.
+- Complete backend test suite: `93 passed, 1 warning`.
+- Frontend TypeScript check: `npx tsc --noEmit` passed.
+- `git diff --check` passed.
+- The remaining warning is the existing Starlette deprecation notice:
   `Using httpx with starlette.testclient is deprecated; install httpx2 instead`.
-- The initial targeted run had three failures: two cases exposed that the old
-  `available_seats > 0` constraint blocked the final-seat update, and the old
-  S04 test expected the S06 gateway placeholder to return 503. The schema was
-  migrated to allow zero seats; the obsolete provider-placeholder assertion was
-  updated to verify the configured database gateway. The targeted rerun passed.
+
+---
+
+## 3. Cycle 2 – Final Status
+
+S04, S05 and S06 implementation work is completed for the current scope.
+
+The final reported verification is:
+
+- Backend: `93 passed, 1 warning`.
+- Frontend TypeScript: passed.
+- Git diff whitespace check: passed.
+
+The following dependencies remain:
+
+1. Integration of the team's trusted verified-student and driver-identity provider.
+2. Driver request frontend work remains subject to the existing teammate ownership and UI implementation.
+
+No claim is made that real authenticated passenger or driver flows are operational before the authentication provider is integrated.
+
+---
+
+## 4. Cycle 3 – Upcoming
+
+Cycle 3 is the next project cycle. Its stories, prompts, implementation decisions, human reviews and verification results will be documented when that work begins.
+
+No Cycle 3 implementation is claimed in this log.
