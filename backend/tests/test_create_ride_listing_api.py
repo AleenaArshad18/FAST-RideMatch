@@ -80,13 +80,13 @@ def test_invalid_listing_is_rejected(client):
     assert response.status_code == 400
 
 
-def test_unconfigured_verification_blocks_creation(client):
+def test_missing_bearer_token_blocks_creation(client):
     response = client.post(
         "/ride-listings",
         json=valid_listing()
     )
 
-    assert response.status_code == 503
+    assert response.status_code == 401
 
 
 def test_unverified_driver_cannot_create_listing(client):

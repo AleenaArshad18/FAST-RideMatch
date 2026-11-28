@@ -11,6 +11,8 @@ import {
   StyleSheet,
 } from 'react-native';
 
+import { useAuth } from '@/contexts/AuthContext';
+import { requireVerifiedStudentToken } from '@/services/authToken';
 import { ApiError } from '../../services/api';
 
 import {
@@ -21,13 +23,8 @@ import type {
   DriverReliabilityResponse,
 } from './driverReliabilityApi';
 
-type DriverReliabilityScreenProps = {
-  authToken?: string;
-};
-
-export default function DriverReliabilityScreen({
-  authToken,
-}: DriverReliabilityScreenProps) {
+export default function DriverReliabilityScreen() {
+  const auth = useAuth();
   const [driverId, setDriverId] = useState('');
 
   const [reliability, setReliability] =
@@ -46,13 +43,6 @@ export default function DriverReliabilityScreen({
     setErrorMessage('');
     setReliability(null);
 
-    if (!authToken?.trim()) {
-      setErrorMessage(
-        'Verified student sign-in is required.'
-      );
-      return;
-    }
-
     const id = Number(driverId);
 
     if (
@@ -69,6 +59,7 @@ export default function DriverReliabilityScreen({
     setIsLoading(true);
 
     try {
+      const authToken = await requireVerifiedStudentToken(auth);
       const result = await getDriverReliability(
         id,
         authToken
@@ -106,10 +97,15 @@ export default function DriverReliabilityScreen({
         for a driver.
       </Text>
 
-      {!authToken?.trim() && (
+      {(!auth.isConfigured ||
+        !auth.user ||
+        !auth.isEmailVerified) && (
         <Text style={styles.notice}>
-          Verified student sign-in is required
-          to view driver reliability information.
+          {!auth.isConfigured
+            ? 'Sign-in is unavailable on this app right now.'
+            : !auth.user
+              ? 'Sign in with your student account to view driver reliability information.'
+              : 'Verify your student email to view driver reliability information.'}
         </Text>
       )}
 

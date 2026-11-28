@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
+import { useAuth } from '@/contexts/AuthContext';
+import { requireVerifiedStudentToken } from '@/services/authToken';
 import { ApiError } from '../../services/api';
 import {
   getRideListing,
@@ -21,15 +23,14 @@ import {
 
 type OfferRideScreenProps = {
   driverId?: number;
-  authToken?: string;
   listingId?: number;
 };
 
 export default function OfferRideScreen({
   driverId,
-  authToken,
   listingId,
 }: OfferRideScreenProps) {
+  const auth = useAuth();
   const isEditMode =
     listingId !== undefined &&
     Number.isSafeInteger(listingId) &&
@@ -295,16 +296,15 @@ export default function OfferRideScreen({
       return;
     }
 
-    // Never invent a driver ID or authentication token.
+    // Never invent a driver ID.
     if (
       driverId === undefined ||
       !Number.isSafeInteger(driverId) ||
-      driverId <= 0 ||
-      !authToken?.trim()
+      driverId <= 0
     ) {
       setErrorMessage(
-        'Your ride details are valid, but verified student ' +
-        'sign-in is not connected yet. ' +
+        'Your ride details are valid, but a verified driver profile ' +
+        'is not connected yet. ' +
         (isEditMode
           ? 'Updating is unavailable.'
           : 'Publishing is unavailable.')
@@ -324,6 +324,8 @@ export default function OfferRideScreen({
     setIsSubmitting(true);
 
     try {
+      const authToken = await requireVerifiedStudentToken(auth);
+
       if (isEditMode && listingId !== undefined) {
         await updateRideListing(
           listingId,
@@ -592,6 +594,20 @@ export default function OfferRideScreen({
         </Text>
       </View>
 
+      {(!auth.isConfigured ||
+        !auth.user ||
+        !auth.isEmailVerified) && (
+        <View style={styles.authNotice}>
+          <Text style={styles.authNoticeText}>
+            {!auth.isConfigured
+              ? 'Sign-in is unavailable on this app right now.'
+              : !auth.user
+                ? 'Sign in with your student account before managing rides.'
+                : 'Verify your student email before managing rides.'}
+          </Text>
+        </View>
+      )}
+
       {/* Loading existing ride */}
       {isLoadingListing && (
         <View style={styles.loadingCard}>
@@ -825,6 +841,19 @@ const styles = StyleSheet.create({
     color: '#666B61',
     marginTop: 10,
     lineHeight: 23,
+  },
+
+  authNotice: {
+    backgroundColor: '#FFF4CE',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 18,
+  },
+
+  authNoticeText: {
+    color: '#66551F',
+    fontSize: 14,
+    lineHeight: 20,
   },
 
   card: {

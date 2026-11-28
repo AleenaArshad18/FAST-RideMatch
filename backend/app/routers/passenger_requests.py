@@ -1,9 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, Path
 
-from app.routers.driver_listing import require_verified_student
+from app.database.passenger_identity_db import get_or_create_passenger_id
 from app.schemas.passenger_requests import (
     PassengerRequestCreate,
     PassengerRequestResponse
+)
+from app.services.firebase_auth import (
+    VerifiedStudentIdentity,
+    get_verified_student_identity,
 )
 from app.services.passenger_requests import (
     retrieve_passenger_request,
@@ -19,17 +23,12 @@ router = APIRouter(
 
 
 def require_passenger_identity(
-    is_verified_student: bool = Depends(require_verified_student)
+    identity: VerifiedStudentIdentity = Depends(
+        get_verified_student_identity
+    )
 ):
-    if not is_verified_student:
-        raise HTTPException(
-            status_code=403,
-            detail="Only verified FAST students can request rides."
-        )
-
-    raise HTTPException(
-        status_code=503,
-        detail="Passenger identity verification is not configured."
+    return get_or_create_passenger_id(
+        identity.firebase_uid
     )
 
 

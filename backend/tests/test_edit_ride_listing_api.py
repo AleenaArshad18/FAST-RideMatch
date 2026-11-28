@@ -167,7 +167,7 @@ def test_edit_nonexistent_listing(client):
 
 
 # Test 6: Missing authentication blocks editing
-def test_unconfigured_verification_blocks_editing(client, listing_id):
+def test_missing_bearer_token_blocks_editing(client, listing_id):
     original = driver_listing_db.get_ride_listing(listing_id)
 
     response = client.put(
@@ -175,7 +175,7 @@ def test_unconfigured_verification_blocks_editing(client, listing_id):
         json=valid_update()
     )
 
-    assert response.status_code == 503
+    assert response.status_code == 401
 
     assert driver_listing_db.get_ride_listing(listing_id) == original
 

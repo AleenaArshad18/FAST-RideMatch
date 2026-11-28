@@ -12,6 +12,10 @@ from app.database.passenger_request_db import (
     initialize_passenger_request_table
 )
 
+from app.database.passenger_favorites_db import (
+    initialize_passenger_favorites_table
+)
+
 from app.database.payment_db import (
     initialize_payment_table
 )
@@ -40,6 +44,10 @@ from app.routers.passenger_requests import (
     router as passenger_requests_router
 )
 
+from app.routers.passenger_favorites import (
+    router as passenger_favorites_router
+)
+
 from app.routers.payments import (
     router as payments_router
 )
@@ -54,6 +62,7 @@ async def lifespan(app: FastAPI):
     # Create or migrate database tables when backend starts.
     initialize_driver_listing_table()
     initialize_passenger_request_table()
+    initialize_passenger_favorites_table()
     initialize_payment_table()
     initialize_ride_lifecycle_table()
     yield
@@ -82,6 +91,7 @@ app.include_router(driver_listing_router)
 app.include_router(driver_reliability_router)
 app.include_router(driver_requests_router)
 app.include_router(passenger_requests_router)
+app.include_router(passenger_favorites_router)
 app.include_router(payments_router)
 app.include_router(ride_lifecycle_router)
 

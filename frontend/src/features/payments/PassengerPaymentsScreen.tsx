@@ -9,16 +9,14 @@ import {
   View,
 } from 'react-native';
 
+import { useAuth } from '@/contexts/AuthContext';
+import { requireVerifiedStudentToken } from '@/services/authToken';
 import { ApiError } from '../../services/api';
 import {
   getPassengerPayments,
   getPassengerPaymentDetails,
   PaymentRecord,
 } from './paymentsApi';
-
-type Props = {
-  authToken?: string;
-};
 
 const COLORS = {
   background: '#FAFAF7',
@@ -33,9 +31,8 @@ const COLORS = {
   red: '#873F3F',
 };
 
-export default function PassengerPaymentsScreen({
-  authToken,
-}: Props) {
+export default function PassengerPaymentsScreen() {
+  const auth = useAuth();
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -45,15 +42,23 @@ export default function PassengerPaymentsScreen({
   const [detailError, setDetailError] = useState('');
 
   const loadPayments = useCallback(async () => {
-    if (!authToken?.trim()) {
+    if (auth.isLoading) {
+      setLoading(true);
+      return;
+    }
+
+    if (!auth.isConfigured || !auth.user || !auth.isEmailVerified) {
       setLoading(false);
+      setPayments([]);
       return;
     }
 
     try {
       setLoading(true);
       setError('');
+      setPayments([]);
 
+      const authToken = await requireVerifiedStudentToken(auth);
       const data = await getPassengerPayments(authToken);
       setPayments(data);
     } catch (err) {
@@ -65,7 +70,7 @@ export default function PassengerPaymentsScreen({
     } finally {
       setLoading(false);
     }
-  }, [authToken]);
+  }, [auth]);
 
   useEffect(() => {
     void loadPayments();
@@ -103,14 +108,13 @@ export default function PassengerPaymentsScreen({
       return;
     }
 
-    if (!authToken?.trim()) return;
-
     setSelectedRequestId(payment.request_id);
     setSelectedPayment(null);
     setDetailError('');
     setDetailLoading(true);
 
     try {
+      const authToken = await requireVerifiedStudentToken(auth);
       const details = await getPassengerPaymentDetails(
         payment.request_id,
         authToken
@@ -269,20 +273,28 @@ export default function PassengerPaymentsScreen({
 
           <Pressable
             onPress={() => void loadPayments()}
-            disabled={loading || !authToken?.trim()}
+            disabled={loading || auth.isLoading}
             style={styles.refreshButton}
           >
             <Text style={styles.refreshText}>Refresh</Text>
           </Pressable>
         </View>
 
-        {!authToken?.trim() ? (
+        {auth.isLoading ? (
+          <View style={styles.stateCard}>
+            <ActivityIndicator size="large" color="#647D69" />
+            <Text style={styles.stateTitle}>Checking sign-in...</Text>
+          </View>
+        ) : !auth.isConfigured || !auth.user || !auth.isEmailVerified ? (
           <View style={styles.stateCard}>
             <Text style={styles.stateEmoji}>🔒</Text>
             <Text style={styles.stateTitle}>Sign-in required</Text>
             <Text style={styles.stateDescription}>
-              Please sign in with your verified student account to view your
-              payment history.
+              {!auth.isConfigured
+                ? 'Sign-in is unavailable on this app right now.'
+                : !auth.user
+                  ? 'Please sign in with your student account to view your payment history.'
+                  : 'Verify your student email to view your payment history.'}
             </Text>
           </View>
         ) : loading ? (

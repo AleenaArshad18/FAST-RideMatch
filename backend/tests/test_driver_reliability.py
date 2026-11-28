@@ -213,7 +213,7 @@ def test_unverified_student_rejected(test_database):
         )
 
 
-def test_missing_authentication_rejected(test_database):
+def test_missing_bearer_token_is_unauthorized(test_database):
     previous_overrides = app.dependency_overrides.copy()
 
     app.dependency_overrides.pop(
@@ -227,7 +227,7 @@ def test_missing_authentication_rejected(test_database):
                 "/drivers/1/reliability"
             )
 
-            assert response.status_code == 503
+            assert response.status_code == 401
     finally:
         app.dependency_overrides.clear()
         app.dependency_overrides.update(
