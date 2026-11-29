@@ -113,7 +113,9 @@ export default function HomeScreen() {
       setGuidance(guidanceData);
       setEmergencyContacts(contactsData);
     } catch (err) {
-      setGuidance(FALLBACK_GUIDANCE);\n      setEmergencyContacts(FALLBACK_EMERGENCY_CONTACTS);\n      setError('Live safety service is unavailable. Showing the built-in safety guide.');
+      setGuidance(FALLBACK_GUIDANCE);
+      setEmergencyContacts(FALLBACK_EMERGENCY_CONTACTS);
+      setError('Live safety service is unavailable. Showing the built-in safety guide.');
     } finally {
       setLoading(false);
     }
@@ -189,9 +191,11 @@ export default function HomeScreen() {
               Emergency contacts
             </Text>
 
+            {error && guidance ? <Text style={styles.offlineNotice}>{error}</Text> : null}
+
             {loading ? (
               <ActivityIndicator size="large" color={BrandColors.copper} />
-            ) : error ? (
+            ) : error && !guidance ? (
               <Text style={styles.errorText}>{error}</Text>
             ) : (
               emergencyContacts.map((contact, index) => {
@@ -308,7 +312,8 @@ export default function HomeScreen() {
                 </Text>
 
                 <Text style={styles.heroTitle}>
-                  A safer ride{'\n'}starts with you.
+                  A safer ride{'
+'}starts with you.
                 </Text>
 
                 <Text style={styles.heroDescription}>
@@ -342,7 +347,7 @@ export default function HomeScreen() {
                   Loading safety guidance...
                 </Text>
               </View>
-            ) : error ? (
+            ) : error && emergencyContacts.length === 0 ? (
               <View style={styles.errorCard}>
                 <Text style={styles.errorText}>{error}</Text>
                 <Pressable
@@ -781,7 +786,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 12,
   },
-  offlineNotice: { backgroundColor: '#E8EDF8', color: BrandColors.blue, borderRadius: 12, padding: 12, fontSize: 12, lineHeight: 18, marginBottom: 12 },\n  errorCard: {
+  offlineNotice: { backgroundColor: '#E8EDF8', color: BrandColors.blue, borderRadius: 12, padding: 12, fontSize: 12, lineHeight: 18, marginBottom: 12 },
+  errorCard: {
     backgroundColor: '#FBE7E0',
     borderRadius: 18,
     padding: 18,
