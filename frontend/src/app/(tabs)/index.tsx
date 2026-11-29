@@ -330,6 +330,8 @@ export default function HomeScreen() {
             </Pressable>
 
             {/* Safety sections */}
+            {error && guidance ? <Text style={styles.offlineNotice}>{error}</Text> : null}
+
             <View style={styles.sectionHeading}>
               <Text style={styles.sectionTitle}>
                 Your safety guide
