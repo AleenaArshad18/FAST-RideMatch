@@ -12,10 +12,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { API_BASE_URL, apiRequest } from '@/services/api';
+import { apiRequest } from '@/services/api';
 import { BrandColors } from '@/constants/theme';
-
-const API_URL = API_BASE_URL;
 
 const COLORS = {
   background: BrandColors.cream,
