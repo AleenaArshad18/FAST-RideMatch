@@ -10,7 +10,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';\nimport { BrandColors } from '@/constants/theme';\nimport { API_BASE_URL } from '@/services/api';
+import { StatusBar } from 'expo-status-bar';
+import { BrandColors } from '@/constants/theme';
+import { API_BASE_URL } from '@/services/api';
 
 import { useAuth } from '@/contexts/AuthContext';
 import {
