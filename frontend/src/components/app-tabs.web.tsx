@@ -13,7 +13,7 @@ import {
   StyleSheet,
 } from 'react-native';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BrandColors, Colors, MaxContentWidth, Spacing } from '@/constants/theme';
 
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
@@ -61,6 +61,7 @@ export function TabButton({
         <ThemedText
           type="small"
           themeColor={isFocused ? 'text' : 'textSecondary'}
+          style={isFocused ? { color: BrandColors.copper, fontWeight: '700' } : undefined}
         >
           {children}
         </ThemedText>
@@ -85,7 +86,7 @@ export function CustomTabList(props: TabListProps) {
         <View
           style={[
             styles.brandAccent,
-            { backgroundColor: colors.backgroundSelected },
+            { backgroundColor: BrandColors.copper },
           ]}
         />
       </ThemedView>
