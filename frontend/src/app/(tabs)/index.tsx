@@ -739,14 +739,14 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   callButton: {
-    backgroundColor: BrandColors.blue,
+    backgroundColor: BrandColors.emergency,
     paddingHorizontal: 15,
     paddingVertical: 10,
     borderRadius: 12,
     marginLeft: 8,
   },
   callButtonText: {
-    color: '#263B2B',
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -760,25 +760,25 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   errorCard: {
-    backgroundColor: '#FCE7E7',
+    backgroundColor: '#FBE7E0',
     borderRadius: 18,
     padding: 18,
     marginBottom: 15,
   },
   errorText: {
-    color: '#873F3F',
+    color: BrandColors.emergency,
     fontSize: 13,
     lineHeight: 20,
   },
   retryButton: {
-    backgroundColor: COLORS.sage,
+    backgroundColor: BrandColors.copper,
     padding: 12,
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 12,
   },
   retryButtonText: {
-    color: '#263B2B',
+    color: '#FFFFFF',
     fontWeight: '800',
   },
 });
