@@ -177,7 +177,7 @@ export default function HomeScreen() {
             </Text>
 
             {loading ? (
-              <ActivityIndicator size="large" color="#647D69" />
+              <ActivityIndicator size="large" color="BrandColors.copper" />
             ) : error ? (
               <Text style={styles.errorText}>{error}</Text>
             ) : (
@@ -319,7 +319,7 @@ export default function HomeScreen() {
 
             {loading ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#647D69" />
+                <ActivityIndicator size="large" color="BrandColors.copper" />
                 <Text style={styles.loadingText}>
                   Loading safety guidance...
                 </Text>
