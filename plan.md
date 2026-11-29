@@ -194,3 +194,29 @@ The shared browser page was signed out. Login and registration screens rendered,
 - Configure platform-specific Google OAuth client IDs before claiming Google sign-in works.
 - Implement trusted Firebase-UID-to-driver-ID mapping before enabling driver write and decision routes.
 - The extra `npm run lint` attempt did not pass: Expo CLI auto-installed ESLint/configuration and then returned an ESLint-version error. Those incidental manifest/config changes and packages were removed; lint is not reported as passing.
+
+---
+
+## Cycle 4 — S11 Trip Sharing (FR-14)
+
+### Implemented
+
+- Added authenticated `GET /passenger/trips/{listing_id}/share` using the existing verified-student/passenger identity.
+- The endpoint reads the selected ride listing and its accepted passenger request from the existing SQLite tables. Missing rides return `404`; invalid IDs return `422`; passengers without an accepted request, including another passenger's accepted ride, receive `403`.
+- The response contains only the ride ID, route, departure time, current ride lifecycle status, and the caller's accepted booking status. It omits driver/passenger IDs, vehicle details, fare, and contact information.
+- Added an Expo trip-sharing screen and Explore entry points. The screen requests current authorized trip details and uses React Native's platform share sheet to share a text representation containing route, departure, and ride status. If the platform share sheet is unavailable, the details remain visible for manual sharing.
+- No new database table or migration was needed; existing ride listing, request, lifecycle, authentication, and API services are reused.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Complete backend test suite (`python -m pytest -q`) | 156 passed, 1 existing Starlette/httpx deprecation warning |
+| Frontend tests (`npm test`) | 16 passed |
+| Frontend TypeScript (`npx tsc --noEmit`) | Passed after refreshing generated Expo route types |
+| `git diff --check` | Passed |
+
+### Scope and remaining limitation
+
+- Sharing is currently available to authenticated passengers with an accepted request. Driver-side sharing is not enabled because the repository still lacks trusted Firebase-UID-to-driver-ID mapping; client-supplied driver IDs are not accepted as authentication.
+- Shared details are a status snapshot retrieved when the passenger opens the sharing screen. The share action does not create a public trip URL or live location tracking.
