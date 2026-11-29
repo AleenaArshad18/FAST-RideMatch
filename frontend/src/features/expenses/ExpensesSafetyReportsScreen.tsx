@@ -59,7 +59,7 @@ export default function ExpensesSafetyReportsScreen() {
 
   const submitReport = async () => {
     if (description.trim().length < 10) { setNotice('Please provide at least 10 characters describing the concern.'); return; }
-    if (listingId.trim() && (!/^\\d+$/.test(listingId.trim()) || Number(listingId) <= 0)) { setNotice('Ride listing ID must be a positive number.'); return; }
+    if (listingId.trim() && (!/^\d+$/.test(listingId.trim()) || Number(listingId) <= 0)) { setNotice('Ride listing ID must be a positive number.'); return; }
     setSubmitting(true); setNotice('');
     try {
       const token = await requireVerifiedStudentToken(auth);
