@@ -44,6 +44,19 @@ type EmergencyContact = {
 
 type SafetyGuidance = Record<SectionKey, SafetySection>;
 
+// Built-in copy keeps essential safety guidance available if the API is offline.
+const FALLBACK_GUIDANCE: SafetyGuidance = {
+  before: { title: 'Before Your Trip', description: 'Prepare yourself and your vehicle before starting your journey.', tips: ['Share your trip details and estimated arrival time with someone you trust.', 'Verify the driver’s name, vehicle number, and registration details.', 'Check that the vehicle is in good condition.', 'Keep your phone charged and carry emergency contact information.', 'Confirm your pickup and drop-off locations before departure.'] },
+  during: { title: 'During Your Trip', description: 'Stay alert and take precautions throughout your journey.', tips: ['Wear your seatbelt throughout the journey.', 'Follow your route using a trusted map application.', 'Avoid sharing unnecessary personal information.', 'Keep your phone accessible in case of an emergency.', 'If you feel unsafe, ask the driver to stop at a safe, public location.', 'Share your live location with someone you trust.'] },
+  after: { title: 'After Your Trip', description: 'Make sure you have reached your destination safely.', tips: ['Confirm your safe arrival with someone you trust.', 'Check that you have all your belongings.', 'Report any suspicious or unsafe behaviour.', 'Provide feedback about your ride experience.'] },
+};
+
+const FALLBACK_EMERGENCY_CONTACTS: EmergencyContact[] = [
+  { name: 'Police Emergency', number: '15', description: 'For immediate police assistance.' },
+  { name: 'Rescue Service', number: '1122', description: 'For medical emergencies, accidents, and rescue assistance.' },
+  { name: 'Motorway Police', number: '130', description: 'For emergencies on national motorways and highways.' },
+];
+
 const safetySections = [
   {
     number: '01',
@@ -100,7 +113,9 @@ export default function HomeScreen() {
       setGuidance(guidanceData);
       setEmergencyContacts(contactsData);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load safety information.');
+      setGuidance(FALLBACK_GUIDANCE);
+      setEmergencyContacts(FALLBACK_EMERGENCY_CONTACTS);
+      setError('Live safety service is unavailable. Showing the built-in safety guide.');
     } finally {
       setLoading(false);
     }
@@ -176,9 +191,11 @@ export default function HomeScreen() {
               Emergency contacts
             </Text>
 
+            {error && guidance ? <Text style={styles.offlineNotice}>{error}</Text> : null}
+
             {loading ? (
               <ActivityIndicator size="large" color={BrandColors.copper} />
-            ) : error ? (
+            ) : error && !guidance ? (
               <Text style={styles.errorText}>{error}</Text>
             ) : (
               emergencyContacts.map((contact, index) => {
@@ -295,7 +312,8 @@ export default function HomeScreen() {
                 </Text>
 
                 <Text style={styles.heroTitle}>
-                  A safer ride{'\n'}starts with you.
+                  A safer ride{'
+'}starts with you.
                 </Text>
 
                 <Text style={styles.heroDescription}>
@@ -312,6 +330,8 @@ export default function HomeScreen() {
             </Pressable>
 
             {/* Safety sections */}
+            {error && guidance ? <Text style={styles.offlineNotice}>{error}</Text> : null}
+
             <View style={styles.sectionHeading}>
               <Text style={styles.sectionTitle}>
                 Your safety guide
@@ -324,12 +344,12 @@ export default function HomeScreen() {
 
             {loading ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="BrandColors.copper" />
+                <ActivityIndicator size="large" color={BrandColors.copper} />
                 <Text style={styles.loadingText}>
                   Loading safety guidance...
                 </Text>
               </View>
-            ) : error ? (
+            ) : error && emergencyContacts.length === 0 ? (
               <View style={styles.errorCard}>
                 <Text style={styles.errorText}>{error}</Text>
                 <Pressable
@@ -768,6 +788,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 12,
   },
+  offlineNotice: { backgroundColor: '#E8EDF8', color: BrandColors.blue, borderRadius: 12, padding: 12, fontSize: 12, lineHeight: 18, marginBottom: 12 },
   errorCard: {
     backgroundColor: '#FBE7E0',
     borderRadius: 18,
