@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { requireVerifiedStudentToken } from '@/services/authToken';
 import { ApiError } from '../../services/api';
+import { BrandColors } from '@/constants/theme';
 
 import {
   getDriverRequests,
@@ -277,7 +278,7 @@ export default function DriverRequestsScreen() {
       {(isLoading || isProcessing) && (
         <ActivityIndicator
           size="large"
-          color="#303B32"
+          color={BrandColors.copper}
           style={styles.loader}
         />
       )}
@@ -363,7 +364,7 @@ export default function DriverRequestsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAFAF6',
+    backgroundColor: BrandColors.cream,
   },
 
   content: {
@@ -377,13 +378,13 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#303B32',
+    color: '#2B2925',
     marginBottom: 8,
   },
 
   subtitle: {
     fontSize: 15,
-    color: '#666666',
+    color: BrandColors.muted,
     marginBottom: 20,
   },
 
@@ -391,15 +392,15 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
     marginVertical: 15,
-    color: '#303B32',
+    color: '#FFFFFF',
   },
 
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: BrandColors.card,
     padding: 18,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#DDDDDD',
+    borderColor: BrandColors.border,
     marginBottom: 15,
   },
 
@@ -424,7 +425,7 @@ const styles = StyleSheet.create({
   },
 
   button: {
-    backgroundColor: '#A7B9A2',
+    backgroundColor: BrandColors.copper,
     padding: 13,
     borderRadius: 8,
     alignItems: 'center',
@@ -454,7 +455,7 @@ const styles = StyleSheet.create({
   },
 
   rejectButton: {
-    backgroundColor: '#F0C6D1',
+    backgroundColor: BrandColors.emergency,
   },
 
   filterRow: {
@@ -467,11 +468,11 @@ const styles = StyleSheet.create({
   filterButton: {
     padding: 10,
     borderRadius: 8,
-    backgroundColor: '#EEEEEE',
+    backgroundColor: '#E4E9F6',
   },
 
   activeFilter: {
-    backgroundColor: '#F6DA72',
+    backgroundColor: BrandColors.blue,
   },
 
   disabled: {
@@ -479,16 +480,16 @@ const styles = StyleSheet.create({
   },
 
   error: {
-    backgroundColor: '#FCE8E8',
-    color: '#923C3C',
+    backgroundColor: '#F8E4E0',
+    color: BrandColors.emergency,
     padding: 12,
     borderRadius: 8,
     marginBottom: 15,
   },
 
   success: {
-    backgroundColor: '#E8F2E7',
-    color: '#315D37',
+    backgroundColor: '#E4E9F6',
+    color: BrandColors.blue,
     padding: 12,
     borderRadius: 8,
     marginBottom: 15,
