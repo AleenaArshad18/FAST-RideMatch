@@ -12,19 +12,19 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-
-const API_URL = 'http://127.0.0.1:8000';
+import { apiRequest } from '@/services/api';
+import { BrandColors } from '@/constants/theme';
 
 const COLORS = {
-  background: '#FAFAF7',
-  white: '#FFFFFF',
-  yellow: '#F5D76E',
-  sage: '#A9BDA4',
-  blue: '#A9D8ED',
-  pink: '#F2C5D0',
-  text: '#28332D',
-  muted: '#778078',
-  border: '#ECEEE8',
+  background: BrandColors.cream,
+  white: BrandColors.card,
+  yellow: '#F3E6B6',
+  sage: '#DCE5D3',
+  blue: '#DCE4F5',
+  pink: '#F1DAD2',
+  text: '#2B2925',
+  muted: BrandColors.muted,
+  border: BrandColors.border,
 };
 
 type SectionKey = 'before' | 'during' | 'after';
@@ -90,20 +90,10 @@ export default function HomeScreen() {
       setLoading(true);
       setError('');
 
-      const [guidanceResponse, contactsResponse] = await Promise.all([
-        fetch(`${API_URL}/api/safety/guidance`),
-        fetch(`${API_URL}/api/safety/emergency-contacts`),
+      const [guidanceData, contactsData] = await Promise.all([
+        apiRequest<SafetyGuidance>('/api/safety/guidance'),
+        apiRequest<EmergencyContact[]>('/api/safety/emergency-contacts'),
       ]);
-
-      if (!guidanceResponse.ok || !contactsResponse.ok) {
-        throw new Error('Unable to retrieve safety information.');
-      }
-
-      const guidanceData: SafetyGuidance =
-        await guidanceResponse.json();
-
-      const contactsData: EmergencyContact[] =
-        await contactsResponse.json();
 
       setGuidance(guidanceData);
       setEmergencyContacts(contactsData);
@@ -187,7 +177,7 @@ export default function HomeScreen() {
             </Text>
 
             {loading ? (
-              <ActivityIndicator size="large" color="#647D69" />
+              <ActivityIndicator size="large" color="BrandColors.copper" />
             ) : error ? (
               <Text style={styles.errorText}>{error}</Text>
             ) : (
@@ -329,7 +319,7 @@ export default function HomeScreen() {
 
             {loading ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#647D69" />
+                <ActivityIndicator size="large" color="BrandColors.copper" />
                 <Text style={styles.loadingText}>
                   Loading safety guidance...
                 </Text>
@@ -462,7 +452,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 16,
-    backgroundColor: '#E5EDE1',
+    backgroundColor: BrandColors.blue,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -470,7 +460,7 @@ const styles = StyleSheet.create({
     fontSize: 23,
   },
   hero: {
-    backgroundColor: COLORS.yellow,
+    backgroundColor: BrandColors.copper,
     borderRadius: 25,
     padding: 23,
     minHeight: 195,
@@ -486,19 +476,19 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.3,
-    color: '#65572C',
+    color: '#FFF6E8',
     marginBottom: 12,
   },
   heroTitle: {
     fontSize: 30,
     lineHeight: 36,
     fontWeight: '800',
-    color: '#303629',
+    color: '#FFFFFF',
   },
   heroDescription: {
     fontSize: 13,
     lineHeight: 19,
-    color: '#5E583F',
+    color: '#FFF0E4',
     marginTop: 10,
     maxWidth: 230,
   },
@@ -567,11 +557,11 @@ const styles = StyleSheet.create({
   },
   cardArrow: {
     fontSize: 28,
-    color: '#A0A79F',
+    color: BrandColors.copper,
     marginLeft: 8,
   },
   emergencyCard: {
-    backgroundColor: '#E8EFF8',
+    backgroundColor: '#FBE7E0',
     borderRadius: 21,
     padding: 20,
     marginTop: 17,
@@ -589,21 +579,21 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.2,
-    color: '#536C8B',
+    color: BrandColors.emergency,
   },
   emergencyTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#293B52',
+    color: BrandColors.emergency,
   },
   emergencyDescription: {
     fontSize: 13,
     lineHeight: 20,
-    color: '#53677F',
+    color: '#744B43',
     marginTop: 8,
   },
   emergencyLink: {
-    color: '#405D7A',
+    color: BrandColors.emergency,
     fontWeight: '800',
     fontSize: 13,
     marginTop: 15,
@@ -623,7 +613,7 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#647D69',
+    color: BrandColors.copper,
   },
   detailTitle: {
     fontSize: 27,
@@ -651,14 +641,14 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 12,
-    backgroundColor: COLORS.sage,
+    backgroundColor: BrandColors.copper,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 13,
   },
   tipNumberText: {
     fontWeight: '800',
-    color: '#263B2B',
+    color: '#FFFFFF',
   },
   tipText: {
     flex: 1,
@@ -667,7 +657,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   reminderCard: {
-    backgroundColor: '#FFF3D1',
+    backgroundColor: '#F1E7C9',
     borderRadius: 18,
     padding: 18,
     marginTop: 15,
@@ -682,10 +672,10 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     lineHeight: 19,
-    color: '#66572F',
+    color: '#5B4A27',
   },
   warningCard: {
-    backgroundColor: '#FCE7E7',
+    backgroundColor: '#FBE7E0',
     borderRadius: 18,
     padding: 18,
     marginBottom: 25,
@@ -693,13 +683,13 @@ const styles = StyleSheet.create({
   warningTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#873F3F',
+    color: BrandColors.emergency,
     marginBottom: 7,
   },
   warningText: {
     fontSize: 13,
     lineHeight: 20,
-    color: '#744B4B',
+    color: '#7C3A32',
   },
   contactHeading: {
     fontSize: 19,
@@ -745,18 +735,18 @@ const styles = StyleSheet.create({
   contactNumber: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#536C8B',
+    color: BrandColors.blue,
     marginTop: 5,
   },
   callButton: {
-    backgroundColor: COLORS.sage,
+    backgroundColor: BrandColors.emergency,
     paddingHorizontal: 15,
     paddingVertical: 10,
     borderRadius: 12,
     marginLeft: 8,
   },
   callButtonText: {
-    color: '#263B2B',
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -770,25 +760,25 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   errorCard: {
-    backgroundColor: '#FCE7E7',
+    backgroundColor: '#FBE7E0',
     borderRadius: 18,
     padding: 18,
     marginBottom: 15,
   },
   errorText: {
-    color: '#873F3F',
+    color: BrandColors.emergency,
     fontSize: 13,
     lineHeight: 20,
   },
   retryButton: {
-    backgroundColor: COLORS.sage,
+    backgroundColor: BrandColors.copper,
     padding: 12,
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 12,
   },
   retryButtonText: {
-    color: '#263B2B',
+    color: '#FFFFFF',
     fontWeight: '800',
   },
 });
