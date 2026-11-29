@@ -16,7 +16,7 @@ export type RideListingDetails = {
 };
 
 export type RideListingCreate = RideListingDetails & {
-  driver_id: number;
+  driver_id?: number;
 };
 
 export type RideListingUpdate = RideListingDetails;
@@ -36,7 +36,7 @@ export function getRideListing(
   );
 }
 
-// Publish a new ride.
+// Publish a new ride using authenticated identity.
 export function createRideListing(
   listing: RideListingCreate,
   authToken: string

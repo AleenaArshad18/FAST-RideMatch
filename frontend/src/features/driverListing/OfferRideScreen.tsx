@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
+
 import {
   Platform,
   ScrollView,
@@ -10,11 +11,20 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+
 import DateTimePicker from '@react-native-community/datetimepicker';
+
+import {
+  BrandColors,
+  Colors,
+  Spacing,
+  MaxContentWidth,
+} from '@/constants/theme';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { requireVerifiedStudentToken } from '@/services/authToken';
 import { ApiError } from '../../services/api';
+
 import {
   getRideListing,
   createRideListing,
@@ -26,11 +36,19 @@ type OfferRideScreenProps = {
   listingId?: number;
 };
 
+const theme = Colors.light;
+
 export default function OfferRideScreen({
-  driverId,
   listingId,
 }: OfferRideScreenProps) {
   const auth = useAuth();
+
+  const canManageRides =
+    auth.isConfigured &&
+    !auth.isLoading &&
+    !!auth.user &&
+    auth.isEmailVerified;
+
   const isEditMode =
     listingId !== undefined &&
     Number.isSafeInteger(listingId) &&
@@ -58,6 +76,11 @@ export default function OfferRideScreen({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingListing, setIsLoadingListing] = useState(false);
   const [listingLoaded, setListingLoaded] = useState(false);
+
+  const isSubmitDisabled =
+    isSubmitting ||
+    isLoadingListing ||
+    !canManageRides;
 
   const clearFeedback = () => {
     setErrorMessage('');
@@ -267,7 +290,7 @@ export default function OfferRideScreen({
 
   // Publish a new ride or update an existing one.
   const handleSubmit = async () => {
-    if (isSubmitting || isLoadingListing) {
+    if (isSubmitDisabled) {
       return;
     }
 
@@ -296,22 +319,6 @@ export default function OfferRideScreen({
       return;
     }
 
-    // Never invent a driver ID.
-    if (
-      driverId === undefined ||
-      !Number.isSafeInteger(driverId) ||
-      driverId <= 0
-    ) {
-      setErrorMessage(
-        'Your ride details are valid, but a verified driver profile ' +
-        'is not connected yet. ' +
-        (isEditMode
-          ? 'Updating is unavailable.'
-          : 'Publishing is unavailable.')
-      );
-      return;
-    }
-
     const rideDetails = {
       start_area: startArea.trim(),
       destination_area: destination.trim(),
@@ -324,7 +331,8 @@ export default function OfferRideScreen({
     setIsSubmitting(true);
 
     try {
-      const authToken = await requireVerifiedStudentToken(auth);
+      const authToken =
+        await requireVerifiedStudentToken(auth);
 
       if (isEditMode && listingId !== undefined) {
         await updateRideListing(
@@ -335,11 +343,9 @@ export default function OfferRideScreen({
 
         setSuccessMessage('Ride updated successfully!');
       } else {
+        // The backend resolves the authenticated driver ID.
         const result = await createRideListing(
-          {
-            driver_id: driverId,
-            ...rideDetails,
-          },
+          rideDetails,
           authToken
         );
 
@@ -349,7 +355,7 @@ export default function OfferRideScreen({
       }
     } catch (error) {
       setErrorMessage(
-        error instanceof ApiError
+        error instanceof Error
           ? error.message
           : 'An unexpected error occurred.'
       );
@@ -402,8 +408,12 @@ export default function OfferRideScreen({
           {React.createElement('input', {
             type: 'date',
             value: dateValue,
+            disabled: isSubmitting,
+            'aria-label': 'Departure date',
 
-            onChange: (event: any) => {
+            onChange: (
+              event: React.ChangeEvent<HTMLInputElement>
+            ) => {
               const value = event.target.value;
 
               if (!value) {
@@ -425,9 +435,8 @@ export default function OfferRideScreen({
               width: '100%',
               border: 'none',
               background: 'transparent',
-              fontSize: 15,
-              color: '#303B32',
-              outline: 'none',
+              fontSize: 16,
+              color: theme.text,
               fontFamily: 'inherit',
               colorScheme: 'light',
             },
@@ -440,8 +449,12 @@ export default function OfferRideScreen({
           {React.createElement('input', {
             type: 'time',
             value: timeValue,
+            disabled: isSubmitting,
+            'aria-label': 'Departure time',
 
-            onChange: (event: any) => {
+            onChange: (
+              event: React.ChangeEvent<HTMLInputElement>
+            ) => {
               const value = event.target.value;
 
               if (!value) {
@@ -470,9 +483,8 @@ export default function OfferRideScreen({
               width: '100%',
               border: 'none',
               background: 'transparent',
-              fontSize: 15,
-              color: '#303B32',
-              outline: 'none',
+              fontSize: 16,
+              color: theme.text,
               fontFamily: 'inherit',
               colorScheme: 'light',
             },
@@ -494,6 +506,7 @@ export default function OfferRideScreen({
 
         <TouchableOpacity
           style={styles.input}
+          disabled={isSubmitting}
           onPress={() => setShowDatePicker(true)}
         >
           <Text
@@ -505,7 +518,7 @@ export default function OfferRideScreen({
           >
             {departureDate
               ? formatDate(departureDate)
-              : 'Select a date 📅'}
+              : 'Select a date'}
           </Text>
         </TouchableOpacity>
 
@@ -513,6 +526,7 @@ export default function OfferRideScreen({
 
         <TouchableOpacity
           style={styles.input}
+          disabled={isSubmitting}
           onPress={() => setShowTimePicker(true)}
         >
           <Text
@@ -524,7 +538,7 @@ export default function OfferRideScreen({
           >
             {departureTime
               ? formatTime(departureTime)
-              : 'Select a time 🕒'}
+              : 'Select a time'}
           </Text>
         </TouchableOpacity>
 
@@ -583,8 +597,8 @@ export default function OfferRideScreen({
 
         <Text style={styles.heading}>
           {isEditMode
-            ? 'Edit Your Ride 🚗'
-            : 'Offer a Ride 🚗'}
+            ? 'Edit Your Ride'
+            : 'Offer a Ride'}
         </Text>
 
         <Text style={styles.subtitle}>
@@ -594,16 +608,17 @@ export default function OfferRideScreen({
         </Text>
       </View>
 
-      {(!auth.isConfigured ||
-        !auth.user ||
-        !auth.isEmailVerified) && (
+      {/* Authentication notice */}
+      {!canManageRides && (
         <View style={styles.authNotice}>
           <Text style={styles.authNoticeText}>
-            {!auth.isConfigured
-              ? 'Sign-in is unavailable on this app right now.'
-              : !auth.user
-                ? 'Sign in with your student account before managing rides.'
-                : 'Verify your student email before managing rides.'}
+            {auth.isLoading
+              ? 'Checking your student account...'
+              : !auth.isConfigured
+                ? 'Sign-in is unavailable on this app right now.'
+                : !auth.user
+                  ? 'Sign in with your student account before managing rides.'
+                  : 'Verify your student email before managing rides.'}
           </Text>
         </View>
       )}
@@ -613,8 +628,9 @@ export default function OfferRideScreen({
         <View style={styles.loadingCard}>
           <ActivityIndicator
             size="small"
-            color="#303B32"
+            color={BrandColors.copper}
           />
+
           <Text style={styles.loadingText}>
             Loading ride details...
           </Text>
@@ -626,8 +642,8 @@ export default function OfferRideScreen({
         <>
           <View style={styles.card}>
             <View style={styles.sectionHeader}>
-              <View style={styles.sageIcon}>
-                <Text style={styles.iconText}>📍</Text>
+              <View style={styles.blueIcon}>
+                <Text style={styles.iconText}>01</Text>
               </View>
 
               <View style={styles.sectionHeadingGroup}>
@@ -648,8 +664,9 @@ export default function OfferRideScreen({
             <TextInput
               style={styles.input}
               placeholder="e.g. FAST University"
-              placeholderTextColor="#858B84"
+              placeholderTextColor={BrandColors.muted}
               value={startArea}
+              editable={!isSubmitting}
               onChangeText={(value) =>
                 updateField(setStartArea, value)
               }
@@ -662,8 +679,9 @@ export default function OfferRideScreen({
             <TextInput
               style={styles.input}
               placeholder="Where are you heading?"
-              placeholderTextColor="#858B84"
+              placeholderTextColor={BrandColors.muted}
               value={destination}
+              editable={!isSubmitting}
               onChangeText={(value) =>
                 updateField(setDestination, value)
               }
@@ -673,8 +691,8 @@ export default function OfferRideScreen({
           {/* Ride information */}
           <View style={styles.card}>
             <View style={styles.sectionHeader}>
-              <View style={styles.pinkIcon}>
-                <Text style={styles.iconText}>🚙</Text>
+              <View style={styles.copperIcon}>
+                <Text style={styles.iconText}>02</Text>
               </View>
 
               <View style={styles.sectionHeadingGroup}>
@@ -698,9 +716,10 @@ export default function OfferRideScreen({
             <TextInput
               style={styles.input}
               placeholder="e.g. 3"
-              placeholderTextColor="#858B84"
+              placeholderTextColor={BrandColors.muted}
               keyboardType="number-pad"
               value={availableSeats}
+              editable={!isSubmitting}
               onChangeText={(value) =>
                 updateField(setAvailableSeats, value)
               }
@@ -713,8 +732,9 @@ export default function OfferRideScreen({
             <TextInput
               style={styles.input}
               placeholder="e.g. Honda Civic - White"
-              placeholderTextColor="#858B84"
+              placeholderTextColor={BrandColors.muted}
               value={vehicleDetails}
+              editable={!isSubmitting}
               onChangeText={(value) =>
                 updateField(setVehicleDetails, value)
               }
@@ -727,9 +747,10 @@ export default function OfferRideScreen({
             <TextInput
               style={styles.input}
               placeholder="e.g. 250"
-              placeholderTextColor="#858B84"
+              placeholderTextColor={BrandColors.muted}
               keyboardType="decimal-pad"
               value={fare}
+              editable={!isSubmitting}
               onChangeText={(value) =>
                 updateField(setFare, value)
               }
@@ -742,7 +763,7 @@ export default function OfferRideScreen({
       {errorMessage !== '' && (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>
-            ⚠️ {errorMessage}
+            {errorMessage}
           </Text>
         </View>
       )}
@@ -751,7 +772,7 @@ export default function OfferRideScreen({
       {successMessage !== '' && (
         <View style={styles.successBox}>
           <Text style={styles.successText}>
-            ✓ {successMessage}
+            {successMessage}
           </Text>
         </View>
       )}
@@ -761,16 +782,17 @@ export default function OfferRideScreen({
         <TouchableOpacity
           style={[
             styles.publishButton,
-            isSubmitting && styles.disabledButton,
+            isSubmitDisabled && styles.disabledButton,
           ]}
           activeOpacity={0.8}
           onPress={handleSubmit}
-          disabled={isSubmitting || isLoadingListing}
+          disabled={isSubmitDisabled}
+          accessibilityRole="button"
         >
           {isSubmitting ? (
             <View style={styles.loadingRow}>
               <ActivityIndicator
-                color="#303B32"
+                color={BrandColors.card}
                 size="small"
               />
 
@@ -802,73 +824,77 @@ export default function OfferRideScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAFAF6',
+    backgroundColor: BrandColors.cream,
   },
 
   content: {
     width: '100%',
-    maxWidth: 780,
+    maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    padding: 24,
-    paddingBottom: 50,
+    padding: Spacing.four,
+    paddingBottom: Spacing.six,
   },
 
   header: {
-    backgroundColor: '#F6DA72',
-    borderRadius: 28,
-    padding: 28,
-    marginTop: 20,
-    marginBottom: 32,
+    backgroundColor: BrandColors.card,
+    borderWidth: 1,
+    borderColor: BrandColors.border,
+    borderRadius: 16,
+    padding: Spacing.four,
+    marginTop: Spacing.three,
+    marginBottom: Spacing.four,
   },
 
   eyebrow: {
     fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    color: '#5D5633',
-    marginBottom: 12,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: BrandColors.copper,
+    marginBottom: Spacing.two,
   },
 
   heading: {
-    fontSize: 34,
-    fontWeight: '800',
-    color: '#303B32',
-    lineHeight: 42,
+    fontSize: 28,
+    fontWeight: '700',
+    color: theme.text,
+    lineHeight: 36,
   },
 
   subtitle: {
     fontSize: 15,
-    color: '#666B61',
-    marginTop: 10,
+    color: BrandColors.muted,
+    marginTop: Spacing.two,
     lineHeight: 23,
   },
 
   authNotice: {
-    backgroundColor: '#FFF4CE',
+    backgroundColor: theme.backgroundSelected,
+    borderWidth: 1,
+    borderColor: BrandColors.border,
     borderRadius: 12,
-    padding: 14,
-    marginBottom: 18,
+    padding: Spacing.three,
+    marginBottom: Spacing.three,
   },
 
   authNoticeText: {
-    color: '#66551F',
+    color: theme.text,
     fontSize: 14,
     lineHeight: 20,
   },
 
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 24,
-    marginBottom: 18,
+    backgroundColor: BrandColors.card,
+    borderRadius: 16,
+    padding: Spacing.four,
+    marginBottom: Spacing.three,
     borderWidth: 1,
-    borderColor: '#E8EAE5',
+    borderColor: BrandColors.border,
   },
 
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: Spacing.four,
   },
 
   sectionHeadingGroup: {
@@ -877,84 +903,88 @@ const styles = StyleSheet.create({
 
   sectionEyebrow: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 1.2,
-    color: '#777F75',
-    marginBottom: 5,
+    color: BrandColors.muted,
+    marginBottom: Spacing.one,
   },
 
   sectionTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: '#303B32',
+    fontSize: 20,
+    fontWeight: '700',
+    color: theme.text,
   },
 
-  sageIcon: {
-    width: 54,
-    height: 54,
-    backgroundColor: '#A7B9A2',
-    borderRadius: 17,
+  blueIcon: {
+    width: 48,
+    height: 48,
+    backgroundColor: BrandColors.blue,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 16,
+    marginRight: Spacing.three,
   },
 
-  pinkIcon: {
-    width: 54,
-    height: 54,
-    backgroundColor: '#F0C6D1',
-    borderRadius: 17,
+  copperIcon: {
+    width: 48,
+    height: 48,
+    backgroundColor: BrandColors.copper,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 16,
+    marginRight: Spacing.three,
   },
 
   iconText: {
-    fontSize: 25,
+    fontSize: 18,
+    fontWeight: '700',
+    color: BrandColors.card,
   },
 
   label: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
-    color: '#424B43',
-    marginBottom: 8,
+    color: theme.text,
+    marginBottom: Spacing.two,
   },
 
   input: {
-    backgroundColor: '#FAFAF7',
+    backgroundColor: BrandColors.card,
     borderWidth: 1,
-    borderColor: '#E3E7DF',
-    borderRadius: 15,
-    padding: 15,
-    fontSize: 15,
-    color: '#303B32',
-    marginBottom: 18,
+    borderColor: BrandColors.border,
+    borderRadius: 12,
+    padding: 14,
+    fontSize: 16,
+    color: theme.text,
+    marginBottom: Spacing.three,
   },
 
   webInputWrapper: {
-    backgroundColor: '#FAFAF7',
+    backgroundColor: BrandColors.card,
     borderWidth: 1,
-    borderColor: '#E3E7DF',
-    borderRadius: 15,
-    padding: 15,
-    marginBottom: 18,
+    borderColor: BrandColors.border,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: Spacing.three,
   },
 
   valueText: {
-    fontSize: 15,
-    color: '#303B32',
+    fontSize: 16,
+    color: theme.text,
   },
 
   placeholderText: {
-    fontSize: 15,
-    color: '#858B84',
+    fontSize: 16,
+    color: BrandColors.muted,
   },
 
   loadingCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 24,
-    marginBottom: 18,
+    backgroundColor: BrandColors.card,
+    borderWidth: 1,
+    borderColor: BrandColors.border,
+    borderRadius: 16,
+    padding: Spacing.four,
+    marginBottom: Spacing.three,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -963,50 +993,52 @@ const styles = StyleSheet.create({
 
   loadingText: {
     fontSize: 14,
-    color: '#424B43',
+    color: BrandColors.muted,
   },
 
   errorBox: {
-    backgroundColor: '#FCE8E8',
-    borderColor: '#E8B6B6',
+    backgroundColor: BrandColors.card,
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 16,
+    borderColor: BrandColors.emergency,
+    borderRadius: 12,
+    padding: Spacing.three,
+    marginBottom: Spacing.three,
   },
 
   errorText: {
-    color: '#923C3C',
+    color: BrandColors.emergency,
     fontSize: 14,
     lineHeight: 21,
   },
 
   successBox: {
-    backgroundColor: '#E8F2E7',
-    borderColor: '#B5D2B2',
+    backgroundColor: BrandColors.card,
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 16,
+    borderColor: BrandColors.blue,
+    borderRadius: 12,
+    padding: Spacing.three,
+    marginBottom: Spacing.three,
   },
 
   successText: {
-    color: '#315D37',
+    color: BrandColors.blue,
     fontSize: 14,
+    fontWeight: '600',
     lineHeight: 21,
   },
 
   publishButton: {
-    backgroundColor: '#A7B9A2',
-    borderRadius: 20,
-    padding: 20,
+    backgroundColor: BrandColors.copper,
+    borderRadius: 12,
+    padding: Spacing.three,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 8,
+    marginTop: Spacing.two,
+    minHeight: 52,
   },
 
   disabledButton: {
-    opacity: 0.65,
+    opacity: 0.5,
   },
 
   loadingRow: {
@@ -1016,16 +1048,16 @@ const styles = StyleSheet.create({
   },
 
   publishButtonText: {
-    color: '#303B32',
-    fontSize: 16,
-    fontWeight: '800',
+    color: BrandColors.card,
+    fontSize: 15,
+    fontWeight: '700',
   },
 
   footerText: {
-    textAlign: 'center',
-    color: '#858B84',
+    color: BrandColors.muted,
     fontSize: 13,
-    marginTop: 18,
+    textAlign: 'center',
+    marginTop: Spacing.three,
     lineHeight: 20,
   },
 });
