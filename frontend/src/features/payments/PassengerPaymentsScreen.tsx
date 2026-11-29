@@ -12,6 +12,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { requireVerifiedStudentToken } from '@/services/authToken';
 import { ApiError } from '../../services/api';
+import { BrandColors } from '@/constants/theme';
+import { useRouter } from 'expo-router';
 import {
   getPassengerPayments,
   getPassengerPaymentDetails,
@@ -19,20 +21,21 @@ import {
 } from './paymentsApi';
 
 const COLORS = {
-  background: '#FAFAF7',
-  white: '#FFFFFF',
-  yellow: '#F5D76E',
-  sage: '#A9BDA4',
-  blue: '#A9D8ED',
-  pink: '#F2C5D0',
-  text: '#28332D',
-  muted: '#778078',
-  border: '#ECEEE8',
-  red: '#873F3F',
+  background: BrandColors.cream,
+  white: BrandColors.card,
+  yellow: '#E4E9F6',
+  sage: BrandColors.copper,
+  blue: BrandColors.blue,
+  pink: '#F8E4E0',
+  text: '#2B2925',
+  muted: BrandColors.muted,
+  border: BrandColors.border,
+  red: BrandColors.emergency,
 };
 
 export default function PassengerPaymentsScreen() {
   const auth = useAuth();
+  const router = useRouter();
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -200,7 +203,7 @@ export default function PassengerPaymentsScreen() {
         {isSelected ? (
           <View style={styles.detailsPanel}>
             {detailLoading ? (
-              <ActivityIndicator color="#647D69" />
+              <ActivityIndicator color={BrandColors.copper} />
             ) : detailError ? (
               <Text style={styles.errorText}>{detailError}</Text>
             ) : selectedPayment ? (
@@ -254,6 +257,8 @@ export default function PassengerPaymentsScreen() {
             Keep track of your shared ride expenses.
           </Text>
         </View>
+
+        <Pressable style={styles.expensesLink} onPress={() => router.push('/expenses-safety-reports')}><Text style={styles.expensesLinkText}>View monthly expenses & safety reports  →</Text></Pressable>
 
         <View style={styles.hero}>
           <Text style={styles.heroTag}>YOUR JOURNEY, YOUR RECORDS</Text>
@@ -382,6 +387,8 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     marginTop: 5,
   },
+  expensesLink: { backgroundColor: '#E4E9F6', borderRadius: 12, padding: 13, marginBottom: 16, alignItems: 'center' },
+  expensesLinkText: { color: BrandColors.blue, fontSize: 12, fontWeight: '800' },
   hero: {
     backgroundColor: COLORS.yellow,
     borderRadius: 22,
@@ -389,7 +396,7 @@ const styles = StyleSheet.create({
     marginBottom: 27,
   },
   heroTag: {
-    color: '#66572F',
+    color: BrandColors.blue,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
@@ -429,7 +436,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   refreshText: {
-    color: '#263B2B',
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -458,13 +465,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   paidBadge: {
-    backgroundColor: '#E1EFE0',
+    backgroundColor: '#E4E9F6',
   },
   pendingBadge: {
-    backgroundColor: '#FFF1C9',
+    backgroundColor: '#F4E8B7',
   },
   failedBadge: {
-    backgroundColor: '#F9DEDE',
+    backgroundColor: '#F8E4E0',
   },
   statusText: {
     fontSize: 9,
@@ -549,7 +556,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   pkrBadge: {
-    backgroundColor: '#FFF3D1',
+    backgroundColor: '#E4E9F6',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -563,11 +570,11 @@ const styles = StyleSheet.create({
     marginTop: 15,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#F1F4EF',
+    backgroundColor: '#E4E9F6',
     borderRadius: 11,
   },
   detailsButtonText: {
-    color: '#526C50',
+    color: BrandColors.blue,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -575,7 +582,7 @@ const styles = StyleSheet.create({
     marginTop: 13,
     padding: 13,
     borderRadius: 12,
-    backgroundColor: '#F8F9F5',
+    backgroundColor: '#F5F0DE',
     gap: 12,
   },
   detailRow: {
