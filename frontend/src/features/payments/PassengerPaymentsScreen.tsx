@@ -287,7 +287,7 @@ export default function PassengerPaymentsScreen() {
 
         {auth.isLoading ? (
           <View style={styles.stateCard}>
-            <ActivityIndicator size="large" color="#647D69" />
+            <ActivityIndicator size="large" color="#BA3801" />
             <Text style={styles.stateTitle}>Checking sign-in...</Text>
           </View>
         ) : !auth.isConfigured || !auth.user || !auth.isEmailVerified ? (
@@ -304,7 +304,7 @@ export default function PassengerPaymentsScreen() {
           </View>
         ) : loading ? (
           <View style={styles.stateCard}>
-            <ActivityIndicator size="large" color="#647D69" />
+            <ActivityIndicator size="large" color="#BA3801" />
             <Text style={styles.stateTitle}>Loading payments...</Text>
           </View>
         ) : error ? (
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   heroDescription: {
-    color: '#66572F',
+    color: '#74400F',
     fontSize: 12,
     lineHeight: 18,
     marginTop: 6,
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   refreshText: {
-    color: '#FFFFFF',
+    color: '#FFFDF3',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E4E9F6',
   },
   pendingBadge: {
-    backgroundColor: '#F4E8B7',
+    backgroundColor: '#FBE7E0',
   },
   failedBadge: {
     backgroundColor: '#F8E4E0',
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
   routeLine: {
     height: 30,
     width: 2,
-    backgroundColor: '#DDE4D9',
+    backgroundColor: '#E8DDBE',
   },
   endDot: {
     width: 11,
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   pkrText: {
-    color: '#66572F',
+    color: '#74400F',
     fontSize: 11,
     fontWeight: '800',
   },
@@ -582,7 +582,7 @@ const styles = StyleSheet.create({
     marginTop: 13,
     padding: 13,
     borderRadius: 12,
-    backgroundColor: '#F5F0DE',
+    backgroundColor: '#F1E7C9',
     gap: 12,
   },
   detailRow: {
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   errorCard: {
-    backgroundColor: '#FCE7E7',
+    backgroundColor: '#F8E4E0',
     borderRadius: 18,
     padding: 20,
     alignItems: 'center',
