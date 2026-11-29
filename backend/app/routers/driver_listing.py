@@ -10,8 +10,13 @@ from app.database.driver_listing_db import (
     update_ride_listing
 )
 
+from app.database.passenger_identity_db import (
+    get_or_create_passenger_id
+)
+
 from app.schemas.ride_listing import (
     RideListingCreate,
+    RideListingCreateRequest,
     RideListingUpdate,
     RideListingResponse
 )
@@ -38,16 +43,20 @@ def require_verified_student(
     return True
 
 
-def require_driver_identity():
+def require_driver_identity(
+    identity: VerifiedStudentIdentity = Depends(
+        get_verified_student_identity
+    )
+) -> int:
     """
-    Integration point for the authenticated student's ID.
+    Resolve the authenticated student's persistent
+    internal identity for driver functionality.
 
     Never obtain the trusted identity from the
     submitted ride listing.
     """
-    raise HTTPException(
-        status_code=503,
-        detail="Driver identity verification is not configured."
+    return get_or_create_passenger_id(
+        identity.firebase_uid
     )
 
 
@@ -57,7 +66,7 @@ def require_driver_identity():
     status_code=201
 )
 def create_ride_listing(
-    listing: RideListingCreate,
+    listing: RideListingCreateRequest,
     is_verified_student: bool = Depends(require_verified_student),
     driver_id: int = Depends(require_driver_identity)
 ):
@@ -72,17 +81,28 @@ def create_ride_listing(
             detail=str(error)
         ) from error
 
-    if listing.driver_id != driver_id:
+    # Reject attempts to publish a ride for another driver.
+    if (
+        listing.driver_id is not None
+        and listing.driver_id != driver_id
+    ):
         raise HTTPException(
             status_code=403,
             detail="You cannot create a ride for another driver."
         )
 
-    listing_id = save_ride_listing(listing)
+    # Assign the trusted driver ID on the backend.
+    authenticated_listing = RideListingCreate(
+        **listing.model_dump(exclude={"driver_id"}),
+        driver_id=driver_id
+    )
+
+    listing_id = save_ride_listing(authenticated_listing)
 
     return {
-        **listing.model_dump(),
-        "id": listing_id
+        **authenticated_listing.model_dump(),
+        "id": listing_id,
+        "status": "active"
     }
 
 

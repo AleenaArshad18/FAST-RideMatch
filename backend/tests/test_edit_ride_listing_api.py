@@ -191,10 +191,9 @@ def test_missing_driver_identity_blocks_editing(client, listing_id):
         json=valid_update()
     )
 
-    assert response.status_code == 503
+    assert response.status_code == 401
 
     assert driver_listing_db.get_ride_listing(listing_id) == original
-
 
 # Test 8: Invalid seat count is rejected
 def test_invalid_seat_count_is_rejected(client, listing_id):

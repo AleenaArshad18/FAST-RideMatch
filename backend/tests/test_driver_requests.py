@@ -23,6 +23,10 @@ from app.services.request_gateway import (
     get_request_gateway
 )
 
+from app.services.firebase_auth import (
+    VerifiedStudentIdentity,
+    get_verified_student_identity
+)
 
 class MockRequestGateway:
 
@@ -259,3 +263,57 @@ def test_request_gateway_uses_database_service(client):
         get_request_gateway(),
         DatabaseRequestGateway
     )
+
+def test_authenticated_student_can_retrieve_own_requests(
+    client,
+    monkeypatch
+):
+    # Remove the simulated driver authentication dependencies.
+    app.dependency_overrides.pop(
+        require_verified_student
+    )
+
+    app.dependency_overrides.pop(
+        require_driver_identity
+    )
+
+    # Simulate a verified Firebase student.
+    app.dependency_overrides[
+        get_verified_student_identity
+    ] = lambda: VerifiedStudentIdentity(
+        firebase_uid="test-driver-uid"
+    )
+
+    # Simulate the persistent student identity mapping.
+    def resolve_driver_id(firebase_uid):
+        assert firebase_uid == "test-driver-uid"
+        return 1
+
+    monkeypatch.setattr(
+        "app.routers.driver_listing.get_or_create_passenger_id",
+        resolve_driver_id
+    )
+
+    response = client.get("/driver/requests")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+
+    assert all(
+        request["driver_id"] == 1
+        for request in response.json()
+    )
+
+
+def test_driver_requests_require_authentication(client):
+    app.dependency_overrides.pop(
+        require_verified_student
+    )
+
+    app.dependency_overrides.pop(
+        require_driver_identity
+    )
+
+    response = client.get("/driver/requests")
+
+    assert response.status_code == 401

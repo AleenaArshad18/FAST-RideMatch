@@ -27,6 +27,11 @@ from app.routers.driver_listing import (
     require_verified_student
 )
 
+from app.services.firebase_auth import (
+    VerifiedStudentIdentity,
+    get_verified_student_identity
+)
+
 
 @pytest.fixture
 def test_database(tmp_path, monkeypatch):
@@ -310,3 +315,43 @@ def test_existing_database_migration(
     assert listing["start_area"] == "Islamabad"
     assert listing["status"] == "active"
     assert get_completed_ride_count(1) == 0
+
+
+# Cycle 5: Shared authentication integration test.
+
+
+def test_authenticated_student_can_view_driver_reliability(
+    verified_client
+):
+    create_test_ride(7, "completed")
+    create_test_ride(7, "completed")
+    create_test_ride(7, "active")
+    create_test_ride(7, "cancelled")
+
+    create_test_ride(8, "completed")
+
+    # Remove the direct verification override.
+    app.dependency_overrides.pop(
+        require_verified_student
+    )
+
+    # Simulate a verified Firebase student.
+    app.dependency_overrides[
+        get_verified_student_identity
+    ] = lambda: VerifiedStudentIdentity(
+        firebase_uid="test-passenger-uid"
+    )
+
+    # Retrieve reliability through the actual
+    # shared verification dependency.
+    response = verified_client.get(
+        "/drivers/7/reliability"
+    )
+
+    assert response.status_code == 200
+
+    assert response.json() == {
+        "driver_id": 7,
+        "completed_ride_count": 2,
+        "average_rating": None
+    }

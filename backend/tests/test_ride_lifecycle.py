@@ -16,6 +16,11 @@ from app.routers.driver_listing import (
 
 from app.schemas.ride_listing import RideListingCreate
 
+from app.services.firebase_auth import (
+    VerifiedStudentIdentity,
+    get_verified_student_identity
+)
+
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
@@ -451,3 +456,86 @@ def test_completed_ride_updates_reliability(client):
 
     assert response.status_code == 200
     assert response.json()["completed_ride_count"] == 1
+
+
+# Cycle 5: Shared authentication integration tests.
+
+
+def test_authenticated_driver_can_cancel_own_ride(
+    client,
+    monkeypatch
+):
+    listing_id = create_listing(driver_id=1)
+
+    # Remove the simulated driver authentication dependencies.
+    app.dependency_overrides.pop(
+        require_verified_student
+    )
+
+    app.dependency_overrides.pop(
+        require_driver_identity
+    )
+
+    # Simulate a verified Firebase student.
+    app.dependency_overrides[
+        get_verified_student_identity
+    ] = lambda: VerifiedStudentIdentity(
+        firebase_uid="test-driver-uid"
+    )
+
+    # Simulate the persistent student identity mapping.
+    def resolve_driver_id(firebase_uid):
+        assert firebase_uid == "test-driver-uid"
+        return 1
+
+    monkeypatch.setattr(
+        "app.routers.driver_listing.get_or_create_passenger_id",
+        resolve_driver_id
+    )
+
+    response = client.post(
+        f"/ride-listings/{listing_id}/cancel"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["driver_id"] == 1
+    assert response.json()["status"] == "cancelled"
+
+    listing = driver_listing_db.get_ride_listing(
+        listing_id
+    )
+
+    assert listing["status"] == "cancelled"
+
+
+@pytest.mark.parametrize(
+    "method, action",
+    [
+        ("POST", "cancel"),
+        ("POST", "complete"),
+        ("GET", "history")
+    ]
+)
+def test_lifecycle_requires_authentication(
+    client,
+    method,
+    action
+):
+    listing_id = create_listing(
+        past_departure=True
+    )
+
+    app.dependency_overrides.pop(
+        require_verified_student
+    )
+
+    app.dependency_overrides.pop(
+        require_driver_identity
+    )
+
+    response = client.request(
+        method,
+        f"/ride-listings/{listing_id}/{action}"
+    )
+
+    assert response.status_code == 401
