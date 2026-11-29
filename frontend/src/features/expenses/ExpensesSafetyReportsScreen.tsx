@@ -154,6 +154,7 @@ const styles = StyleSheet.create({
   heroAmount:{color:'#FFFFFF',fontSize:32,fontWeight:'900',marginTop:12},
   heroCaption:{color:'#FFE9D9',fontSize:12,marginTop:4},
   heroStats:{flexDirection:'row',gap:30,borderTopWidth:1,borderTopColor:'#FFFFFF55',marginTop:20,paddingTop:15},
+  heroStat:{flex:1},
   heroStatValue:{color:'#FFFFFF',fontSize:20,fontWeight:'900'},
   heroStatLabel:{color:'#FFE9D9',fontSize:9,fontWeight:'800',letterSpacing:1,marginTop:3},
   sectionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:8,marginBottom:13},
