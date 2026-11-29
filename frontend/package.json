@@ -43,7 +43,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --test tests/compareRides.test.cjs tests/authToken.test.cjs tests/emailLogin.test.cjs tests/passengerRequestApi.test.cjs tests/studentEmail.test.cjs"
+    "test": "node --test tests/compareRides.test.cjs tests/authToken.test.cjs tests/emailLogin.test.cjs tests/passengerRequestApi.test.cjs tests/studentEmail.test.cjs tests/tripSharing.test.cjs"
   },
   "private": true
 }

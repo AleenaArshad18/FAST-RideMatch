@@ -526,6 +526,24 @@ export default function ExploreScreen() {
         )}
       </Pressable>
 
+      <Pressable
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          styles.tripSharingButton,
+          pressed && styles.pressed,
+        ]}
+        onPress={() =>
+          router.push({
+            pathname: '../trip-sharing',
+            params: { listingId: String(ride.id) },
+          })
+        }
+      >
+        <Text style={styles.tripSharingButtonText}>
+          Share trip details
+        </Text>
+      </Pressable>
+
       {requestFeedback[ride.id] ? (
         <Text
           style={[
@@ -603,6 +621,22 @@ export default function ExploreScreen() {
             <Text style={styles.paymentsLinkTitle}>My Payments</Text>
             <Text style={styles.paymentsLinkSubtitle}>
               View your fare records and payment status
+            </Text>
+          </View>
+          <Text style={styles.paymentsLinkArrow}>→</Text>
+        </Pressable>
+
+        <Pressable
+          style={({ pressed }) => [
+            styles.tripSharingLink,
+            pressed && styles.pressed,
+          ]}
+          onPress={() => router.push('../trip-sharing')}
+        >
+          <View>
+            <Text style={styles.paymentsLinkTitle}>Share a trip</Text>
+            <Text style={styles.paymentsLinkSubtitle}>
+              View and share details for an accepted ride
             </Text>
           </View>
           <Text style={styles.paymentsLinkArrow}>→</Text>
@@ -908,6 +942,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
     marginLeft: 10,
+  },
+  tripSharingLink: {
+    backgroundColor: '#E4E9F6',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#D8DEEF',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginBottom: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   hero: {
     backgroundColor: COLORS.blue,
@@ -1244,6 +1290,19 @@ const styles = StyleSheet.create({
   requestButtonText: {
     color: '#2B2925',
     fontSize: 14,
+    fontWeight: '800',
+  },
+  tripSharingButton: {
+    backgroundColor: '#F1E7C9',
+    borderRadius: 12,
+    minHeight: 43,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 9,
+  },
+  tripSharingButtonText: {
+    color: COLORS.text,
+    fontSize: 12,
     fontWeight: '800',
   },
   requestLoading: {

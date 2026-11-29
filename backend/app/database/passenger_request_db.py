@@ -104,6 +104,32 @@ def get_passenger_requests(passenger_id: int):
         return [dict(row) for row in rows]
 
 
+def get_trip_sharing_record(listing_id: int, passenger_id: int):
+    with get_connection() as connection:
+        row = connection.execute(
+            """
+            SELECT
+                listings.id AS listing_id,
+                listings.start_area,
+                listings.destination_area,
+                listings.departure_time,
+                listings.status AS ride_status,
+                CASE WHEN EXISTS (
+                    SELECT 1
+                    FROM ride_requests
+                    WHERE listing_id = listings.id
+                      AND passenger_id = ?
+                      AND status = 'accepted'
+                ) THEN 'accepted' ELSE NULL END AS booking_status
+            FROM ride_listings AS listings
+            WHERE listings.id = ?
+            """,
+            (passenger_id, listing_id),
+        ).fetchone()
+
+        return dict(row) if row is not None else None
+
+
 def get_pending_passenger_request(
     listing_id: int,
     passenger_id: int

@@ -56,6 +56,10 @@ from app.routers.ride_lifecycle import (
     router as ride_lifecycle_router
 )
 
+from app.routers.trip_sharing import (
+    router as trip_sharing_router
+)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -94,6 +98,7 @@ app.include_router(passenger_requests_router)
 app.include_router(passenger_favorites_router)
 app.include_router(payments_router)
 app.include_router(ride_lifecycle_router)
+app.include_router(trip_sharing_router)
 
 
 @app.get("/")
