@@ -15,7 +15,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '@/contexts/AuthContext';
 import { signInWithVerifiedEmail } from './emailLogin';
 import { isFastIslamabadStudentEmail } from './studentEmail';
-import { AuthScreenFrame } from './AuthScreenFrame';\nimport { BrandColors } from '@/constants/theme';
+import { AuthScreenFrame } from './AuthScreenFrame';
 
 WebBrowser.maybeCompleteAuthSession();
 
