@@ -30,7 +30,14 @@ class PaymentResponse(BaseModel):
 
     created_at: datetime
     updated_at: datetime
+    paid_at: datetime | None = None
 
     start_area: str
     destination_area: str
     departure_time: datetime
+
+
+class MonthlyExpenseResponse(BaseModel):
+    month: str
+    total_amount: float = Field(ge=0)
+    payment_count: int = Field(ge=0)
