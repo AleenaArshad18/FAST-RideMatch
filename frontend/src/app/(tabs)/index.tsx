@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { apiRequest } from '@/services/api';
 import { BrandColors } from '@/constants/theme';
+import { useRouter } from 'expo-router';
 
 const COLORS = {
   background: BrandColors.cream,
@@ -73,6 +74,7 @@ const safetySections = [
 type SelectedSection = SectionKey | 'emergency' | null;
 
 export default function HomeScreen() {
+  const router = useRouter();
   const [selectedSection, setSelectedSection] =
     useState<SelectedSection>(null);
 
@@ -98,9 +100,7 @@ export default function HomeScreen() {
       setGuidance(guidanceData);
       setEmergencyContacts(contactsData);
     } catch (err) {
-      setError(
-        'Could not connect to the safety server. Please make sure the backend is running.'
-      );
+      setError(err instanceof Error ? err.message : 'Could not load safety information.');
     } finally {
       setLoading(false);
     }
@@ -177,7 +177,7 @@ export default function HomeScreen() {
             </Text>
 
             {loading ? (
-              <ActivityIndicator size="large" color="BrandColors.copper" />
+              <ActivityIndicator size="large" color={BrandColors.copper} />
             ) : error ? (
               <Text style={styles.errorText}>{error}</Text>
             ) : (
@@ -305,6 +305,11 @@ export default function HomeScreen() {
 
               <Text style={styles.heroEmoji}>🚘</Text>
             </View>
+
+            <Pressable style={styles.expensesLink} onPress={() => router.push('/expenses-safety-reports')}>
+              <View><Text style={styles.expensesLinkTitle}>Expenses & Safety Reports</Text><Text style={styles.expensesLinkSub}>Monthly spending and your report history</Text></View>
+              <Text style={styles.expensesLinkArrow}>›</Text>
+            </Pressable>
 
             {/* Safety sections */}
             <View style={styles.sectionHeading}>
@@ -496,6 +501,10 @@ const styles = StyleSheet.create({
     fontSize: 55,
     marginLeft: 5,
   },
+  expensesLink: { backgroundColor: '#E4E9F6', borderRadius: 16, padding: 15, marginTop: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  expensesLinkTitle: { color: BrandColors.blue, fontSize: 14, fontWeight: '800' },
+  expensesLinkSub: { color: COLORS.muted, fontSize: 11, marginTop: 4 },
+  expensesLinkArrow: { color: BrandColors.blue, fontSize: 25, fontWeight: '800' },
   sectionHeading: {
     marginTop: 30,
     marginBottom: 15,
