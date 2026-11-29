@@ -51,7 +51,39 @@ def save_passenger_request(
     passenger_id: int,
     created_at: str
 ):
-    with get_connection() as connection:
+    connection = get_connection()
+
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+
+        existing_request = connection.execute(
+            """
+            SELECT status
+            FROM ride_requests
+            WHERE listing_id = ?
+              AND passenger_id = ?
+              AND status IN ('pending', 'accepted')
+            ORDER BY CASE status
+                WHEN 'accepted' THEN 0
+                ELSE 1
+            END, id DESC
+            LIMIT 1
+            """,
+            (listing_id, passenger_id)
+        ).fetchone()
+
+        if existing_request is not None:
+            if existing_request["status"] == "accepted":
+                raise HTTPException(
+                    status_code=409,
+                    detail="You already have an accepted request for this ride."
+                )
+
+            raise HTTPException(
+                status_code=409,
+                detail="A pending request already exists for this ride."
+            )
+
         cursor = connection.execute(
             """
             INSERT INTO ride_requests (
@@ -73,6 +105,11 @@ def save_passenger_request(
 
         connection.commit()
         return cursor.lastrowid
+    except (HTTPException, sqlite3.Error):
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def get_passenger_request(request_id: int):

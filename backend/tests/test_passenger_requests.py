@@ -148,6 +148,112 @@ def test_duplicate_pending_request(client):
     assert second.status_code == 409
 
 
+def test_passenger_cannot_request_again_after_acceptance(client):
+    listing_id = create_ride()
+    first = client.post(
+        "/passenger/requests",
+        json={"listing_id": listing_id}
+    )
+    request_id = first.json()["id"]
+
+    passenger_request_db.process_request_decision(
+        driver_id=1,
+        request_id=request_id,
+        decision="accept"
+    )
+
+    duplicate = client.post(
+        "/passenger/requests",
+        json={"listing_id": listing_id}
+    )
+
+    assert first.status_code == 201
+    assert duplicate.status_code == 409
+    assert duplicate.json()["detail"] == (
+        "You already have an accepted request for this ride."
+    )
+    assert len(passenger_request_db.get_passenger_requests(2)) == 1
+    assert driver_listing_db.get_ride_listing(
+        listing_id
+    )["available_seats"] == 2
+
+
+def test_passenger_can_retry_after_request_is_rejected(client):
+    listing_id = create_ride()
+    first = client.post(
+        "/passenger/requests",
+        json={"listing_id": listing_id}
+    )
+
+    passenger_request_db.process_request_decision(
+        driver_id=1,
+        request_id=first.json()["id"],
+        decision="reject"
+    )
+
+    retry = client.post(
+        "/passenger/requests",
+        json={"listing_id": listing_id}
+    )
+
+    assert retry.status_code == 201
+    assert retry.json()["status"] == "pending"
+
+
+def test_passenger_cannot_request_a_ride_after_departure(client):
+    listing_id = create_ride()
+    past_departure = (
+        datetime.now(timezone.utc) - timedelta(minutes=1)
+    ).isoformat()
+
+    with driver_listing_db.get_connection() as connection:
+        connection.execute(
+            """
+            UPDATE ride_listings
+            SET departure_time = ?
+            WHERE id = ?
+            """,
+            (past_departure, listing_id)
+        )
+        connection.commit()
+
+    response = client.post(
+        "/passenger/requests",
+        json={"listing_id": listing_id}
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "This ride has already departed."
+    )
+    assert passenger_request_db.get_passenger_requests(2) == []
+
+
+def test_passenger_cannot_request_ride_without_departure_timezone(client):
+    listing_id = create_ride()
+
+    with driver_listing_db.get_connection() as connection:
+        connection.execute(
+            """
+            UPDATE ride_listings
+            SET departure_time = ?
+            WHERE id = ?
+            """,
+            ("2030-01-01T10:00:00", listing_id)
+        )
+        connection.commit()
+
+    response = client.post(
+        "/passenger/requests",
+        json={"listing_id": listing_id}
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "Ride departure timezone is missing."
+    )
+
+
 @pytest.mark.parametrize(
     "status,seats",
     [

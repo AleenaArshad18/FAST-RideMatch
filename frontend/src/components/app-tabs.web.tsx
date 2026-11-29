@@ -9,6 +9,7 @@ import {
 import {
   Pressable,
   useColorScheme,
+  useWindowDimensions,
   View,
   StyleSheet,
 } from 'react-native';
@@ -47,6 +48,7 @@ export function TabButton({
   isFocused,
   ...props
 }: TabTriggerSlotProps) {
+  const isCompact = useWindowDimensions().width < 520;
   const { ref, ...buttonProps } = props;
 
   return (
@@ -56,7 +58,10 @@ export function TabButton({
     >
       <ThemedView
         type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}
+        style={[
+          styles.tabButtonView,
+          isCompact && styles.tabButtonViewCompact,
+        ]}
       >
         <ThemedText
           type="small"
@@ -72,11 +77,24 @@ export function TabButton({
 
 export function CustomTabList(props: TabListProps) {
   const scheme = useColorScheme();
+  const isCompact = useWindowDimensions().width < 520;
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
 
   return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
+    <View
+      {...props}
+      style={[
+        styles.tabListContainer,
+        isCompact && styles.tabListContainerCompact,
+      ]}
+    >
+      <ThemedView
+        type="backgroundElement"
+        style={[
+          styles.innerContainer,
+          isCompact && styles.innerContainerCompact,
+        ]}
+      >
         <ThemedText type="smallBold" style={styles.brandText}>
           FAST RIDEMATCH
         </ThemedText>
@@ -103,6 +121,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
   },
+  tabListContainerCompact: {
+    paddingHorizontal: Spacing.one,
+  },
   innerContainer: {
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.five,
@@ -112,6 +133,12 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: Spacing.two,
     maxWidth: MaxContentWidth,
+  },
+  innerContainerCompact: {
+    width: '100%',
+    flexShrink: 1,
+    paddingHorizontal: Spacing.two,
+    gap: Spacing.one,
   },
   brandText: {
     marginRight: 'auto',
@@ -123,6 +150,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.three,
+  },
+  tabButtonViewCompact: {
+    paddingHorizontal: Spacing.one,
   },
   brandAccent: {
     width: 5,

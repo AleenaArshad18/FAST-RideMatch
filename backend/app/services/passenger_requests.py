@@ -5,7 +5,6 @@ from fastapi import HTTPException
 
 from app.database.driver_listing_db import get_ride_listing
 from app.database.passenger_request_db import (
-    get_pending_passenger_request,
     get_passenger_request,
     get_passenger_requests,
     save_passenger_request
@@ -42,13 +41,22 @@ def submit_passenger_request(
             detail="You cannot request your own ride."
         )
 
-    if get_pending_passenger_request(
-        listing_id,
-        passenger_id
-    ) is not None:
+    departure_time = datetime.fromisoformat(
+        listing["departure_time"]
+    )
+    if (
+        departure_time.tzinfo is None
+        or departure_time.utcoffset() is None
+    ):
         raise HTTPException(
             status_code=409,
-            detail="A pending request already exists for this ride."
+            detail="Ride departure timezone is missing."
+        )
+
+    if departure_time <= datetime.now(timezone.utc):
+        raise HTTPException(
+            status_code=409,
+            detail="This ride has already departed."
         )
 
     created_at = datetime.now(timezone.utc).isoformat()
