@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { StatusBar } from 'expo-status-bar';\nimport { BrandColors } from '@/constants/theme';\nimport { API_BASE_URL } from '@/services/api';
 
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -30,16 +30,16 @@ const API_URL =
   process.env.EXPO_PUBLIC_API_URL ?? 'http://127.0.0.1:8000';
 
 const COLORS = {
-  background: '#FAFAF7',
-  white: '#FFFFFF',
-  yellow: '#F5D76E',
-  sage: '#A9BDA4',
-  blue: '#A9D8ED',
-  pink: '#F2C5D0',
-  text: '#28332D',
-  muted: '#778078',
-  border: '#ECEEE8',
-  red: '#873F3F',
+  background: BrandColors.cream,
+  white: BrandColors.card,
+  yellow: '#FBE7E0',
+  sage: '#E4E9F6',
+  blue: BrandColors.blue,
+  pink: '#F8E4E0',
+  text: '#2B2925',
+  muted: BrandColors.muted,
+  border: BrandColors.border,
+  red: BrandColors.emergency,
 };
 
 type Ride = {
@@ -451,7 +451,7 @@ export default function ExploreScreen() {
       >
         {favoriteActionId === ride.id ? (
           <View style={styles.requestLoading}>
-            <ActivityIndicator size="small" color="#263B2B" />
+            <ActivityIndicator size="small" color="#2B2925" />
             <Text style={styles.favoriteButtonText}>Updating...</Text>
           </View>
         ) : (
@@ -513,7 +513,7 @@ export default function ExploreScreen() {
       >
         {requestingRideId === ride.id ? (
           <View style={styles.requestLoading}>
-            <ActivityIndicator size="small" color="#263B2B" />
+            <ActivityIndicator size="small" color="#2B2925" />
             <Text style={styles.requestButtonText}>Submitting...</Text>
           </View>
         ) : (
@@ -632,7 +632,7 @@ export default function ExploreScreen() {
           <TextInput
             style={styles.input}
             placeholder="e.g. F-10, G-11, FAST Islamabad"
-            placeholderTextColor="#A0A79F"
+            placeholderTextColor="#9A9185"
             value={startArea}
             onChangeText={setStartArea}
             autoCapitalize="words"
@@ -642,7 +642,7 @@ export default function ExploreScreen() {
           <TextInput
             style={styles.input}
             placeholder="Where do you want to go?"
-            placeholderTextColor="#A0A79F"
+            placeholderTextColor="#9A9185"
             value={destinationArea}
             onChangeText={setDestinationArea}
             autoCapitalize="words"
@@ -652,7 +652,7 @@ export default function ExploreScreen() {
           <TextInput
             style={styles.input}
             placeholder="YYYY-MM-DD (optional)"
-            placeholderTextColor="#A0A79F"
+            placeholderTextColor="#9A9185"
             value={departureDate}
             onChangeText={setDepartureDate}
             autoCapitalize="none"
@@ -664,7 +664,7 @@ export default function ExploreScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="No minimum"
-                placeholderTextColor="#A0A79F"
+                placeholderTextColor="#9A9185"
                 value={minFare}
                 onChangeText={setMinFare}
                 keyboardType="numeric"
@@ -676,7 +676,7 @@ export default function ExploreScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="No maximum"
-                placeholderTextColor="#A0A79F"
+                placeholderTextColor="#9A9185"
                 value={maxFare}
                 onChangeText={setMaxFare}
                 keyboardType="numeric"
@@ -688,7 +688,7 @@ export default function ExploreScreen() {
           <TextInput
             style={styles.input}
             placeholder="Any number of seats"
-            placeholderTextColor="#A0A79F"
+            placeholderTextColor="#9A9185"
             value={minSeats}
             onChangeText={setMinSeats}
             keyboardType="numeric"
@@ -735,7 +735,7 @@ export default function ExploreScreen() {
 
         {loading ? (
           <View style={styles.stateCard}>
-            <ActivityIndicator size="large" color="#647D69" />
+            <ActivityIndicator size="large" color="#BA3801" />
             <Text style={styles.stateTitle}>Finding rides...</Text>
             <Text style={styles.stateDescription}>
               Looking for available journeys.
@@ -841,7 +841,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   accountButton: {
-    backgroundColor: '#E5EDE1',
+    backgroundColor: '#F1E7C9',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -872,7 +872,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: '#E5EDE1',
+    backgroundColor: '#F1E7C9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -881,10 +881,10 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   paymentsLink: {
-    backgroundColor: '#FFF3D1',
+    backgroundColor: '#FBE7E0',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F1E4B9',
+    borderColor: '#F1E7C9',
     paddingHorizontal: 16,
     paddingVertical: 14,
     marginBottom: 20,
@@ -925,7 +925,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.3,
-    color: '#405C69',
+    color: '#4A69B3',
     marginBottom: 12,
   },
   heroTitle: {
@@ -937,7 +937,7 @@ const styles = StyleSheet.create({
   heroDescription: {
     fontSize: 12,
     lineHeight: 18,
-    color: '#405C69',
+    color: '#4A69B3',
     marginTop: 9,
     maxWidth: 230,
   },
@@ -982,7 +982,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 10,
     color: COLORS.text,
-    backgroundColor: '#FDFDFC',
+    backgroundColor: '#FFFDF3',
     fontSize: 13,
   },
   twoColumnRow: {
@@ -1000,7 +1000,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   searchButtonText: {
-    color: '#263B2B',
+    color: '#2B2925',
     fontSize: 14,
     fontWeight: '800',
   },
@@ -1027,7 +1027,7 @@ const styles = StyleSheet.create({
     width: 39,
     height: 39,
     borderRadius: 13,
-    backgroundColor: '#F8EBC0',
+    backgroundColor: '#F1E7C9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1049,13 +1049,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   availableBadge: {
-    backgroundColor: '#E7F0E4',
+    backgroundColor: '#E4E9F6',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
   availableBadgeText: {
-    color: '#526C50',
+    color: '#BA3801',
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.8,
@@ -1083,7 +1083,7 @@ const styles = StyleSheet.create({
   routeLine: {
     width: 2,
     height: 34,
-    backgroundColor: '#DDE4D9',
+    backgroundColor: '#E8DDBE',
   },
   destinationDot: {
     width: 11,
@@ -1149,7 +1149,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   detailChip: {
-    backgroundColor: '#F5F6F1',
+    backgroundColor: '#FFFAE2',
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -1187,7 +1187,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   fareIcon: {
-    backgroundColor: '#FFF3D1',
+    backgroundColor: '#FBE7E0',
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 10,
@@ -1195,10 +1195,10 @@ const styles = StyleSheet.create({
   fareIconText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#66572F',
+    color: '#74400F',
   },
   favoriteButton: {
-    backgroundColor: '#F6E9EC',
+    backgroundColor: '#F8E4E0',
     borderRadius: 12,
     minHeight: 43,
     alignItems: 'center',
@@ -1206,15 +1206,15 @@ const styles = StyleSheet.create({
     marginTop: 13,
   },
   favoriteButtonSelected: {
-    backgroundColor: '#F2D8DE',
+    backgroundColor: '#F8E4E0',
   },
   favoriteButtonText: {
-    color: '#70434D',
+    color: '#A12E2E',
     fontSize: 12,
     fontWeight: '800',
   },
   compareButton: {
-    backgroundColor: '#F5F6F1',
+    backgroundColor: '#FFFAE2',
     borderRadius: 12,
     minHeight: 42,
     alignItems: 'center',
@@ -1222,7 +1222,7 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
   compareButtonSelected: {
-    backgroundColor: '#DCE8D8',
+    backgroundColor: '#E4E9F6',
   },
   compareButtonText: {
     color: COLORS.text,
@@ -1238,10 +1238,10 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   requestButtonSuccess: {
-    backgroundColor: '#DCE8D8',
+    backgroundColor: '#E4E9F6',
   },
   requestButtonText: {
-    color: '#263B2B',
+    color: '#2B2925',
     fontSize: 14,
     fontWeight: '800',
   },
@@ -1256,19 +1256,19 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
   requestSuccess: {
-    color: '#526C50',
+    color: '#BA3801',
   },
   requestError: {
     color: COLORS.red,
   },
   favoriteNotice: {
-    backgroundColor: '#FFF3D1',
+    backgroundColor: '#FBE7E0',
     borderRadius: 13,
     padding: 13,
     marginBottom: 13,
   },
   favoriteNoticeText: {
-    color: '#66572F',
+    color: '#74400F',
     fontSize: 12,
     lineHeight: 18,
   },
@@ -1291,7 +1291,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   clearComparisonText: {
-    color: '#647D69',
+    color: '#BA3801',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -1300,7 +1300,7 @@ const styles = StyleSheet.create({
   },
   comparisonColumn: {
     width: 205,
-    backgroundColor: '#F8F9F5',
+    backgroundColor: '#FFFDF3',
     borderRadius: 14,
     padding: 12,
   },
@@ -1355,7 +1355,7 @@ const styles = StyleSheet.create({
     marginTop: 7,
   },
   errorCard: {
-    backgroundColor: '#FCE7E7',
+    backgroundColor: '#F8E4E0',
     borderRadius: 18,
     padding: 20,
     alignItems: 'center',
@@ -1375,7 +1375,7 @@ const styles = StyleSheet.create({
     marginTop: 15,
   },
   retryButtonText: {
-    color: '#263B2B',
+    color: '#2B2925',
     fontSize: 12,
     fontWeight: '800',
   },
