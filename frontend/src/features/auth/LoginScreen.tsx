@@ -15,7 +15,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useAuth } from '@/contexts/AuthContext';
 import { signInWithVerifiedEmail } from './emailLogin';
 import { isFastIslamabadStudentEmail } from './studentEmail';
-import { AuthScreenFrame } from './AuthScreenFrame';
+import { AuthScreenFrame } from './AuthScreenFrame';\nimport { BrandColors } from '@/constants/theme';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -158,7 +158,7 @@ function GoogleSignInFlow({
       ]}
     >
       {isPrompting ? (
-        <ActivityIndicator color="#28332D" />
+        <ActivityIndicator color="#2B2925" />
       ) : (
         <Text style={styles.googleButtonText}>Continue with Google</Text>
       )}
@@ -278,7 +278,7 @@ export default function LoginScreen() {
         keyboardType="email-address"
         onChangeText={setEmail}
         placeholder="name@isb.nu.edu.pk"
-        placeholderTextColor="#A0A79F"
+        placeholderTextColor="#9A9185"
         style={styles.input}
         value={email}
       />
@@ -292,7 +292,7 @@ export default function LoginScreen() {
         onChangeText={setPassword}
         onSubmitEditing={() => void handleEmailSignIn()}
         placeholder="Enter your password"
-        placeholderTextColor="#A0A79F"
+        placeholderTextColor="#9A9185"
         secureTextEntry
         style={styles.input}
         value={password}
@@ -316,7 +316,7 @@ export default function LoginScreen() {
         ]}
       >
         {isSubmitting ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color="#FFFDF3" />
         ) : (
           <Text style={styles.primaryButtonText}>Sign in</Text>
         )}
@@ -350,7 +350,7 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   label: {
-    color: '#778078',
+    color: '#756B60',
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.2,
@@ -358,39 +358,39 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   input: {
-    backgroundColor: '#FAFAF7',
-    borderColor: '#E4E8E1',
+    backgroundColor: '#FFFAE2',
+    borderColor: '#E8DDBE',
     borderRadius: 12,
     borderWidth: 1,
-    color: '#28332D',
+    color: '#2B2925',
     fontSize: 15,
     minHeight: 50,
     paddingHorizontal: 14,
   },
   primaryButton: {
     alignItems: 'center',
-    backgroundColor: '#354B3B',
+    backgroundColor: '#BA3801',
     borderRadius: 13,
     justifyContent: 'center',
     marginTop: 20,
     minHeight: 52,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: '#FFFDF3',
     fontSize: 15,
     fontWeight: '800',
   },
   googleButton: {
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderColor: '#DDE3D9',
+    backgroundColor: '#FFFDF3',
+    borderColor: '#E8DDBE',
     borderRadius: 13,
     borderWidth: 1,
     justifyContent: 'center',
     minHeight: 50,
   },
   googleButtonText: {
-    color: '#28332D',
+    color: '#2B2925',
     fontSize: 14,
     fontWeight: '700',
   },
@@ -407,12 +407,12 @@ const styles = StyleSheet.create({
     marginVertical: 18,
   },
   dividerLine: {
-    backgroundColor: '#ECEEE8',
+    backgroundColor: '#E8DDBE',
     flex: 1,
     height: 1,
   },
   dividerText: {
-    color: '#9AA198',
+    color: '#756B60',
     fontSize: 10,
     fontWeight: '700',
   },
@@ -423,41 +423,41 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
   footerText: {
-    color: '#778078',
+    color: '#756B60',
     fontSize: 13,
     marginRight: 5,
   },
   link: {
-    color: '#3E6548',
+    color: '#4A69B3',
     fontSize: 13,
     fontWeight: '800',
   },
   helperText: {
-    color: '#778078',
+    color: '#756B60',
     fontSize: 11,
     lineHeight: 16,
     marginTop: 8,
     textAlign: 'center',
   },
   notice: {
-    backgroundColor: '#FFF4CE',
+    backgroundColor: '#FBE7E0',
     borderRadius: 11,
     marginBottom: 8,
     padding: 12,
   },
   noticeText: {
-    color: '#66551F',
+    color: '#74400F',
     fontSize: 13,
     lineHeight: 18,
   },
   errorNotice: {
-    backgroundColor: '#FCE8E8',
+    backgroundColor: '#F8E4E0',
     borderRadius: 11,
     marginTop: 14,
     padding: 12,
   },
   errorText: {
-    color: '#923C3C',
+    color: '#A12E2E',
     fontSize: 13,
     lineHeight: 18,
   },
