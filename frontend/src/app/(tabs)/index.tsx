@@ -312,8 +312,7 @@ export default function HomeScreen() {
                 </Text>
 
                 <Text style={styles.heroTitle}>
-                  A safer ride{'
-'}starts with you.
+                  A safer ride{'\n'}starts with you.
                 </Text>
 
                 <Text style={styles.heroDescription}>
