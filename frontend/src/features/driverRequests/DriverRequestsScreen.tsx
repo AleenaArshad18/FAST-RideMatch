@@ -63,6 +63,7 @@ export default function DriverRequestsScreen() {
     if (auth.isLoading) {
       setRequests([]);
       setSelectedRequest(null);
+      setIsLoading(false);
       return;
     }
 
