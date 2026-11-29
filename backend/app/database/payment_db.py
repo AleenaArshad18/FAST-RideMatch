@@ -33,9 +33,24 @@ def create_payment_table(connection):
                 CHECK(status IN ('pending', 'paid', 'failed')),
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
+            paid_at TEXT,
             FOREIGN KEY(request_id) REFERENCES ride_requests(id)
         )
     """)
+
+    columns = {
+        row["name"]
+        for row in connection.execute(
+            "PRAGMA table_info(payment_records)"
+        ).fetchall()
+    }
+
+    if "paid_at" not in columns:
+        connection.execute("""
+            ALTER TABLE payment_records
+            ADD COLUMN paid_at TEXT
+        """)
+
     connection.execute("""
         CREATE INDEX IF NOT EXISTS idx_payment_passenger_history
         ON payment_records(passenger_id, created_at DESC)
@@ -83,9 +98,9 @@ def recalculate_payment_records(connection, listing_id):
             INSERT OR IGNORE INTO payment_records (
                 request_id, listing_id, driver_id, passenger_id,
                 total_fare, accepted_passengers, amount, status,
-                created_at, updated_at
+                created_at, updated_at, paid_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, 0, 'pending', ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, 0, 'pending', ?, ?, NULL)
         """, (
             request["id"],
             request["listing_id"],
@@ -182,6 +197,7 @@ def get_passenger_payment(request_id, passenger_id):
 
         return dict(row) if row else None
 
+
 def update_payment_status(request_id, driver_id, status):
     if status not in ("pending", "paid", "failed"):
         return None
@@ -191,9 +207,15 @@ def update_payment_status(request_id, driver_id, status):
     with get_connection() as connection:
         cursor = connection.execute("""
             UPDATE payment_records
-            SET status = ?, updated_at = ?
+            SET status = ?,
+                updated_at = ?,
+                paid_at = CASE
+                    WHEN ? = 'paid'
+                    THEN COALESCE(paid_at, ?)
+                    ELSE NULL
+                END
             WHERE request_id = ? AND driver_id = ?
-        """, (status, now, request_id, driver_id))
+        """, (status, now, status, now, request_id, driver_id))
 
         connection.commit()
 
@@ -209,3 +231,22 @@ def update_payment_status(request_id, driver_id, status):
         """, (request_id, driver_id)).fetchone()
 
         return dict(row) if row else None
+
+def get_passenger_monthly_expenses(passenger_id):
+    with get_connection() as connection:
+        create_payment_table(connection)
+
+        rows = connection.execute("""
+            SELECT
+                substr(paid_at, 1, 7) AS month,
+                ROUND(SUM(amount), 2) AS total_amount,
+                COUNT(*) AS payment_count
+            FROM payment_records
+            WHERE passenger_id = ?
+              AND status = 'paid'
+              AND paid_at IS NOT NULL
+            GROUP BY substr(paid_at, 1, 7)
+            ORDER BY month DESC
+        """, (passenger_id,)).fetchall()
+
+        return [dict(row) for row in rows]

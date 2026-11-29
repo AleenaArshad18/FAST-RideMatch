@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends, HTTPException, Path
 
 from app.routers.passenger_requests import require_verified_passenger
@@ -5,12 +6,14 @@ from app.routers.driver_requests import require_verified_driver
 
 from app.schemas.payments import (
     PaymentResponse,
-    PaymentStatusUpdate
+    PaymentStatusUpdate,
+    MonthlyExpenseResponse
 )
 
 from app.database.payment_db import (
     get_passenger_payment,
     get_passenger_payment_history,
+    get_passenger_monthly_expenses,
     update_payment_status
 )
 
@@ -37,6 +40,16 @@ def retrieve_payment_history(
     passenger_id: int = Depends(require_verified_passenger)
 ):
     return get_passenger_payment_history(passenger_id)
+
+
+@passenger_router.get(
+    "/expenses/monthly",
+    response_model=list[MonthlyExpenseResponse]
+)
+def retrieve_monthly_expenses(
+    passenger_id: int = Depends(require_verified_passenger)
+):
+    return get_passenger_monthly_expenses(passenger_id)
 
 
 @passenger_router.get(
